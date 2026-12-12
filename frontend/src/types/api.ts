@@ -35,8 +35,8 @@ export type Paged<T> = {
 export type ApiError = {
   error: string;
   message: string;
-  details?: Record<string, unknown>;
-  idempotencyKey?: string;
+  details?: Record<string, unknown> | undefined;
+  idempotencyKey?: string | undefined;
   timestamp: string;
 };
 
@@ -58,8 +58,10 @@ export type PublicUser = {
   username: string;
   displayName: string;
   role: RoleName;
-  isActive?: boolean;
+  isActive?: boolean | undefined;
 };
+
+export type MeResponse = PublicUser;
 
 export type RefreshRequest = { refreshToken: string };
 export type RefreshResponse = { accessToken: string; refreshToken: string };
@@ -70,7 +72,7 @@ export type Category = {
   id: string;
   name: string;
   description: string | null;
-  productCount?: number;
+  productCount?: number | undefined;
   createdAt: string;
 };
 
@@ -118,9 +120,9 @@ export type Operation = {
   idempotencyKey: string;
   type: OperationType;
   productId: string;
-  product?: { id: string; name: string };
+  product?: { id: string; name: string } | undefined;
   userId: string;
-  user?: { id: string; displayName: string };
+  user?: { id: string; displayName: string } | undefined;
   recipientName: string | null;
   quantity: number;
   comment: string | null;

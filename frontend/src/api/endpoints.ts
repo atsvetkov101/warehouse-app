@@ -1,93 +1,155 @@
 import { apiFetch } from './client';
 import {
-  DashboardSummary,
+  activityResponseSchema,
+  categorySchema,
+  dashboardSummarySchema,
+  loginResponseSchema,
+  meResponseSchema,
+  operationSchema,
+  pagedCategoriesSchema,
+  pagedOperationsSchema,
+  pagedProductsSchema,
+  productCardSchema,
+  productDeleteSchema,
+  refreshResponseSchema,
+  topIssuedResponseSchema,
+  voidSchema,
+} from '../types/api.schemas';
+import type {
+  CategoryInput,
+  DashboardPeriod,
   LoginRequest,
-  LoginResponse,
-  Operation,
   OperationInput,
-  Paged,
-  ProductCard,
+  OperationType,
   ProductCreateInput,
-  ProductListItem,
   ProductUpdateInput,
   RefreshRequest,
-  RefreshResponse,
-  Category,
-  CategoryInput,
-  TopIssuedItem,
-  DashboardPeriod,
 } from '../types/api';
+
+export type SortDir = 'asc' | 'desc';
+
+export type ListProductsParams = {
+  page?: number;
+  pageSize?: number;
+  name?: string;
+  sku?: string;
+  categoryId?: string;
+  inStock?: boolean;
+  isActive?: boolean;
+  sortBy?: string;
+  sortDir?: SortDir;
+};
+
+export type ListCategoriesParams = {
+  page?: number;
+  pageSize?: number;
+  name?: string;
+  sortBy?: string;
+  sortDir?: SortDir;
+};
+
+export type ListOperationsParams = {
+  page?: number;
+  pageSize?: number;
+  type?: OperationType;
+  productId?: string;
+  userId?: string;
+  from?: string;
+  to?: string;
+  sortBy?: string;
+  sortDir?: SortDir;
+};
+
+export type ListProductOperationsParams = {
+  page?: number;
+  pageSize?: number;
+  type?: OperationType;
+};
 
 // --- Auth ---
 export const authApi = {
-  login: (body: LoginRequest) => apiFetch<LoginResponse>('/auth/login', { method: 'POST', body }),
+  login: (body: LoginRequest) =>
+    apiFetch('/auth/login', { method: 'POST', body, schema: loginResponseSchema }),
   refresh: (body: RefreshRequest) =>
-    apiFetch<RefreshResponse>('/auth/refresh', { method: 'POST', body }),
-  me: () =>
-    apiFetch<{
-      id: string;
-      username: string;
-      displayName: string;
-      role: string;
-      isActive: boolean;
-    }>('/auth/me'),
+    apiFetch('/auth/refresh', {
+      method: 'POST',
+      body,
+      schema: refreshResponseSchema,
+      skipAuthRefresh: true,
+    }),
+  me: () => apiFetch('/auth/me', { schema: meResponseSchema }),
 };
 
 // --- Categories ---
 export const categoriesApi = {
-  list: (params: { page?: number; pageSize?: number } = {}) =>
-    apiFetch<Paged<Category>>('/categories' + query(params)),
-  create: (body: CategoryInput) => apiFetch<Category>('/categories', { method: 'POST', body }),
+  list: (params: ListCategoriesParams = {}) =>
+    apiFetch(`/categories${query(params)}`, { schema: pagedCategoriesSchema }),
+  create: (body: CategoryInput) =>
+    apiFetch('/categories', { method: 'POST', body, schema: categorySchema }),
   update: (id: string, body: CategoryInput) =>
-    apiFetch<Category>(`/categories/${id}`, { method: 'PUT', body }),
-  remove: (id: string) => apiFetch<void>(`/categories/${id}`, { method: 'DELETE' }),
+    apiFetch(`/categories/${id}`, { method: 'PUT', body, schema: categorySchema }),
+  remove: (id: string) => apiFetch(`/categories/${id}`, { method: 'DELETE', schema: voidSchema }),
 };
 
 // --- Products ---
 export const productsApi = {
-  list: (
-    params: {
-      page?: number;
-      pageSize?: number;
-      name?: string;
-      categoryId?: string;
-      inStock?: boolean;
-    } = {},
-  ) => apiFetch<Paged<ProductListItem>>('/products' + query(params)),
-  get: (id: string) => apiFetch<ProductCard>(`/products/${id}`),
+  list: (params: ListProductsParams = {}) =>
+    apiFetch(`/products${query(params)}`, { schema: pagedProductsSchema }),
+  get: (id: string) => apiFetch(`/products/${id}`, { schema: productCardSchema }),
   create: (body: ProductCreateInput) =>
-    apiFetch<ProductListItem>('/products', { method: 'POST', body }),
+    apiFetch('/products', { method: 'POST', body, schema: productCardSchema }),
   update: (id: string, body: ProductUpdateInput) =>
-    apiFetch<ProductListItem>(`/products/${id}`, { method: 'PUT', body }),
+    apiFetch(`/products/${id}`, { method: 'PUT', body, schema: productCardSchema }),
   remove: (id: string) =>
-    apiFetch<{ id: string; isActive: boolean }>(`/products/${id}`, { method: 'DELETE' }),
-  operations: (productId: string, params: { page?: number; pageSize?: number } = {}) =>
-    apiFetch<Paged<Operation>>(`/products/${productId}/operations` + query(params)),
+    apiFetch(`/products/${id}`, { method: 'DELETE', schema: productDeleteSchema }),
+  operations: (productId: string, params: ListProductOperationsParams = {}) =>
+    apiFetch(`/products/${productId}/operations${query(params)}`, {
+      schema: pagedOperationsSchema,
+    }),
 };
 
 // --- Operations ---
 export const operationsApi = {
   issue: (body: OperationInput, idempotencyKey: string) =>
-    apiFetch<Operation>('/operations/issue', { method: 'POST', body, idempotencyKey }),
+    apiFetch('/operations/issue', {
+      method: 'POST',
+      body,
+      idempotencyKey,
+      schema: operationSchema,
+    }),
   ret: (body: OperationInput, idempotencyKey: string) =>
-    apiFetch<Operation>('/operations/return', { method: 'POST', body, idempotencyKey }),
+    apiFetch('/operations/return', {
+      method: 'POST',
+      body,
+      idempotencyKey,
+      schema: operationSchema,
+    }),
   restock: (body: OperationInput, idempotencyKey: string) =>
-    apiFetch<Operation>('/operations/restock', { method: 'POST', body, idempotencyKey }),
-  listAll: (params: { page?: number; pageSize?: number; type?: string } = {}) =>
-    apiFetch<Paged<Operation>>('/operations' + query(params)),
+    apiFetch('/operations/restock', {
+      method: 'POST',
+      body,
+      idempotencyKey,
+      schema: operationSchema,
+    }),
+  listAll: (params: ListOperationsParams = {}) =>
+    apiFetch(`/operations${query(params)}`, { schema: pagedOperationsSchema }),
 };
 
 // --- Dashboard ---
 export const dashboardApi = {
-  summary: () => apiFetch<DashboardSummary>('/dashboard/summary'),
+  summary: () => apiFetch('/dashboard/summary', { schema: dashboardSummarySchema }),
   topIssued: (period: DashboardPeriod = '7d', limit = 10) =>
-    apiFetch<{ items: TopIssuedItem[] }>(`/dashboard/top-issued?period=${period}&limit=${limit}`),
+    apiFetch(`/dashboard/top-issued?period=${period}&limit=${limit}`, {
+      schema: topIssuedResponseSchema,
+    }),
   activity: (period: DashboardPeriod = '7d', limit = 20) =>
-    apiFetch<{ items: Operation[] }>(`/dashboard/activity?period=${period}&limit=${limit}`),
+    apiFetch(`/dashboard/activity?period=${period}&limit=${limit}`, {
+      schema: activityResponseSchema,
+    }),
 };
 
 function query(params: Record<string, unknown>): string {
-  const entries = Object.entries(params).filter(([, v]) => v !== undefined);
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== '');
   if (entries.length === 0) return '';
   const qs = new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString();
   return `?${qs}`;

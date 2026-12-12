@@ -1,4 +1,7 @@
-import { ApiError } from '../types/api';
+import type { z } from 'zod';
+import type { ApiError } from '../types/api';
+import { apiErrorSchema } from '../types/api.schemas';
+import { getAccessToken, notifyUnauthorized, refreshAccessToken } from './auth-bridge';
 
 export class ApiErrorClass extends Error {
   constructor(
@@ -10,44 +13,82 @@ export class ApiErrorClass extends Error {
   }
 }
 
-type FetchOptions = {
+type FetchOptions<S extends z.ZodTypeAny> = {
   method?: string;
   body?: unknown;
   idempotencyKey?: string;
+  signal?: AbortSignal;
+  /** Схема валидации ответа (граница: внешние данные → типизированный домен). */
+  schema: S;
+  /** Не пытаться обновлять access-токен при 401 (для самого /auth/refresh). */
+  skipAuthRefresh?: boolean;
 };
 
-/**
- * Каркасный HTTP-клиент: Bearer + нормализация ошибок.
- * Refresh на 401 — в следующей итерации.
- */
-export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promise<T> {
+async function send<S extends z.ZodTypeAny>(
+  path: string,
+  opts: FetchOptions<S>,
+  token: string | null,
+): Promise<Response> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const token = (window as unknown as { __token?: string }).__token;
   if (token) headers['Authorization'] = `Bearer ${token}`;
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
 
-  const init: RequestInit = {
-    method: opts.method ?? 'GET',
-    headers,
-  };
+  const init: RequestInit = { method: opts.method ?? 'GET', headers };
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+  if (opts.signal) init.signal = opts.signal;
 
-  const res = await fetch(`/api${path}`, init);
+  return fetch(`/api${path}`, init);
+}
 
-  if (!res.ok) {
-    let body: ApiError;
-    try {
-      body = (await res.json()) as ApiError;
-    } catch {
-      body = {
-        error: 'internal_error',
-        message: res.statusText,
-        timestamp: new Date().toISOString(),
-      };
+/** Нормализует тело ошибки из specs/02-api.md; при несоответствии — fallback. */
+export async function parseErrorResponse(res: Response, idempotencyKey?: string): Promise<ApiError> {
+  let raw: unknown;
+  try {
+    raw = await res.json();
+  } catch {
+    raw = undefined;
+  }
+  const parsed = apiErrorSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  return {
+    error: 'internal_error',
+    message: res.statusText || 'Неизвестная ошибка',
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+    timestamp: new Date().toISOString(),
+  };
+}
+
+export async function apiFetch<S extends z.ZodTypeAny>(
+  path: string,
+  opts: FetchOptions<S>,
+): Promise<z.infer<S>> {
+  let res = await send(path, opts, getAccessToken());
+
+  if (res.status === 401 && !opts.skipAuthRefresh) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      res = await send(path, opts, getAccessToken());
+    } else {
+      notifyUnauthorized();
     }
-    throw new ApiErrorClass(res.status, body);
   }
 
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  if (!res.ok) {
+    throw new ApiErrorClass(res.status, await parseErrorResponse(res, opts.idempotencyKey));
+  }
+
+  if (res.status === 204) {
+    return opts.schema.parse(undefined);
+  }
+
+  const json: unknown = await res.json();
+  const parsed = opts.schema.safeParse(json);
+  if (!parsed.success) {
+    throw new ApiErrorClass(500, {
+      error: 'invalid_response',
+      message: 'Некорректный ответ сервера',
+      timestamp: new Date().toISOString(),
+    });
+  }
+  return parsed.data;
 }
