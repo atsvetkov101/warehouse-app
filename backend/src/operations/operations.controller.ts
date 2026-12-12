@@ -1,9 +1,15 @@
-import { Body, Controller, Get, Param, Post, Query, Request } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpStatus, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { OperationsService } from './operations.service';
+import type { Response } from 'express';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { requireIdempotencyKey } from '../common/idempotency/idempotency-key';
+import { AuthenticatedUser } from '../common/types/authenticated-user';
+import { RoleName } from '../common/types/role-name';
+import { CreateOperationDto } from './dto/create-operation.dto';
+import { ListOperationsQueryDto } from './dto/list-operations-query.dto';
 import { OperationType } from './operation-type';
-
-type ReqContext = { headers: Record<string, string | undefined>; user?: { id: string } };
+import { OperationInput, OperationsService } from './operations.service';
 
 @ApiTags('operations')
 @ApiBearerAuth()
@@ -12,86 +18,69 @@ export class OperationsController {
   constructor(private readonly service: OperationsService) {}
 
   @Post('issue')
+  @Roles(RoleName.Admin, RoleName.Employee)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Выдача товара (issue)' })
   issue(
-    @Request() req: ReqContext,
-    @Body() body: { productId: string; quantity: number; recipientName?: string; comment?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateOperationDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    const input: Parameters<OperationsService['execute']>[0] = {
-      type: OperationType.Issue,
-      quantity: body.quantity,
-      productId: body.productId,
-      userId: req.user?.id ?? 'unknown',
-      idempotencyKey: req.headers['idempotency-key'] ?? '',
-    };
-    if (body.recipientName !== undefined) input.recipientName = body.recipientName;
-    if (body.comment !== undefined) input.comment = body.comment;
-    return this.service.execute(input);
+    return this.run(OperationType.Issue, user, dto, key, res);
   }
 
   @Post('return')
+  @Roles(RoleName.Admin, RoleName.Employee)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Возврат товара (return)' })
   ret(
-    @Request() req: ReqContext,
-    @Body() body: { productId: string; quantity: number; recipientName?: string; comment?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateOperationDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    const input: Parameters<OperationsService['execute']>[0] = {
-      type: OperationType.Return,
-      quantity: body.quantity,
-      productId: body.productId,
-      userId: req.user?.id ?? 'unknown',
-      idempotencyKey: req.headers['idempotency-key'] ?? '',
-    };
-    if (body.recipientName !== undefined) input.recipientName = body.recipientName;
-    if (body.comment !== undefined) input.comment = body.comment;
-    return this.service.execute(input);
+    return this.run(OperationType.Return, user, dto, key, res);
   }
 
   @Post('restock')
+  @Roles(RoleName.Admin)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Дозагрузка товара (restock, admin only)' })
   restock(
-    @Request() req: ReqContext,
-    @Body() body: { productId: string; quantity: number; recipientName?: string; comment?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateOperationDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    const input: Parameters<OperationsService['execute']>[0] = {
-      type: OperationType.Restock,
-      quantity: body.quantity,
-      productId: body.productId,
-      userId: req.user?.id ?? 'unknown',
-      idempotencyKey: req.headers['idempotency-key'] ?? '',
-    };
-    if (body.recipientName !== undefined) input.recipientName = body.recipientName;
-    if (body.comment !== undefined) input.comment = body.comment;
-    return this.service.execute(input);
+    return this.run(OperationType.Restock, user, dto, key, res);
   }
 
   @Get()
   @ApiOperation({ summary: 'Глобальный журнал операций' })
-  listAll(
-    @Query('page') page = 1,
-    @Query('pageSize') pageSize = 20,
-    @Query('type') type?: OperationType,
-    @Query('productId') productId?: string,
-    @Query('userId') userId?: string,
-  ) {
-    const filters: { type?: OperationType; productId?: string; userId?: string } = {};
-    if (type !== undefined) filters.type = type;
-    if (productId !== undefined) filters.productId = productId;
-    if (userId !== undefined) filters.userId = userId;
-    return this.service.listAll(Number(page), Number(pageSize), filters);
+  listAll(@Query() query: ListOperationsQueryDto) {
+    return this.service.listAll(query);
   }
 
-  @Get('by-product/:productId')
-  @ApiOperation({ summary: 'Журнал операций по товару' })
-  listByProduct(
-    @Param('productId') productId: string,
-    @Query('page') page = 1,
-    @Query('pageSize') pageSize = 20,
-    @Query('type') type?: OperationType,
+  private async run(
+    type: OperationType,
+    user: AuthenticatedUser,
+    dto: CreateOperationDto,
+    key: string | undefined,
+    res: Response,
   ) {
-    return this.service.listByProduct(productId, Number(page), Number(pageSize), type);
+    const input: OperationInput = {
+      type,
+      productId: dto.productId,
+      quantity: dto.quantity,
+      userId: user.id,
+      idempotencyKey: requireIdempotencyKey(key),
+    };
+    if (dto.recipientName !== undefined) input.recipientName = dto.recipientName;
+    if (dto.comment !== undefined) input.comment = dto.comment;
+
+    const result = await this.service.execute(input);
+    res.status(result.wasExisting ? HttpStatus.OK : HttpStatus.CREATED);
+    return result.operation;
   }
 }

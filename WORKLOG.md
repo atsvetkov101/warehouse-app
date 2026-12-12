@@ -123,3 +123,51 @@ Frontend-образ собирается: `tsc` резолвится из уст
 
 `pnpm --filter @warehouse/backend seed` выполняется без ошибок, повторный запуск
 идемпотентен (роли `admin`/`employee` не дублируются).
+
+## TASK3 — Бэкенд (план `plans/TASK3-backend-plan.md`)
+
+### Завершено
+
+- [x] **Единый формат ошибок**: глобальный `AllExceptionsFilter`
+      (`{ error, message, details?, idempotencyKey?, timestamp }`), `ValidationPipe`
+      с фабрикой → `422 validation_failed`; маппинг кодов.
+- [x] **Старт-раннер миграций и сидеров** (`backend/src/database/`): `umzug` + явный
+      реестр (`migrations.registry.ts`), таблицы `SequelizeMeta`/`SequelizeData`
+      (совместимо с `sequelize-cli`), запуск в `main.ts` после подключения к БД.
+      Добавлены `runMigrations` / `runSeeders` / `runMigrationsAndSeeders`.
+- [x] **Auth (полный JWT)**: `JwtModule` (access 15 мин / refresh 7 дней, разные секреты),
+      реальные `login` / `refresh` / `me`; глобальные `JwtAuthGuard` (проверка
+      активности, C9) и `RolesGuard` (C8); декораторы `@Public` / `@Roles` / `@CurrentUser`.
+- [x] **Categories**: DTO-валидация, `productCount`, поиск `name`, `sortBy/sortDir`,
+      `204` на удаление, admin-only, `409 category_taken` / `category_in_use`.
+- [x] **Products**: DTO, список (поиск `name` case-insensitive, `sku`, `categoryId`,
+      `inStock`, default `isActive=true`, скрыт `initialStock`), карточка с `totals`,
+      проверка `categoryId` (404), admin-only, soft-delete; мапперы контрактных ответов.
+- [x] **Operations**: DTO с учётом типа, обязательный `Idempotency-Key` (UUID),
+      роли (`restock` — только admin), `userId` из токена (C7), `200` при идемпотентном
+      повторе, `409 insufficient_stock`/`product_inactive`, контрактный shape;
+      журнал по товару `GET /api/products/:productId/operations` (старый `by-product`
+      удалён); глобальный журнал с фильтрами `from`/`to` и `meta`.
+- [x] **Dashboard**: реальные агрегаты — `summary` (в т.ч. `operationsByType`,
+      `lastUpdatedAt`), `top-issued` (период `24h|7d|30d|all`), `activity`.
+- [x] **Сидеры демо-данных** (идемпотентно): `002-users` (admin + 2 сотрудника),
+      `003-categories` (6), `004-products` (54), `005-operations` (23, с транзакционным
+      обновлением `stock_count` — BR-2 соблюдён).
+- [x] **Entity fix**: `defaultValue: DataTypes.UUIDV4` на PK всех моделей (создание
+      через Sequelize теперь генерирует UUID).
+- [x] **Тесты**: `vitest.config.ts` (SWC для metadata декораторов, `*.test.ts`,
+      global setup на тестовой БД). Unit — расчёт дельты, idempotency-key, validation
+      factory. Интеграционные на PostgreSQL — **T1** (stock-consistency), **T3**
+      (конкурентная выдача), **T4** (идемпотентность), auth, categories, products,
+      dashboard.
+- [x] **Инфраструктура тестов**: `db/init` создаёт `warehouse_test`; тестовая БД
+      мигрируется в global setup.
+- [x] Все команды зелёные: `build`, `start` (авто-миграции+сиды, listen), `test`
+      (backend 40 + frontend 2), `lint`, `typecheck`.
+
+### Итог
+
+Бэкенд реализован полностью по `specs/`: REST API (auth/categories/products/operations/
+dashboard), «сложное место» (конкурентная выдача, идемпотентность, сходимость остатка)
+покрыто интеграционными тестами; миграции и сидеры выполняются при старте идемпотентно.
+CI (GitHub Actions) — отдельная задача.

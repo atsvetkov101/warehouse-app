@@ -1,6 +1,8 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
+import { ActivityQueryDto } from './dto/activity-query.dto';
+import { TopIssuedQueryDto } from './dto/top-issued-query.dto';
 
 @ApiTags('dashboard')
 @ApiBearerAuth()
@@ -16,13 +18,13 @@ export class DashboardController {
 
   @Get('top-issued')
   @ApiOperation({ summary: 'Топ товаров по выдаче' })
-  topIssued(@Query('period') period = '7d', @Query('limit') limit = 10) {
-    return this.service.topIssued(period, Number(limit));
+  topIssued(@Query() query: TopIssuedQueryDto) {
+    return this.service.topIssued(query);
   }
 
   @Get('activity')
   @ApiOperation({ summary: 'Лента активности' })
-  activity(@Query('period') period = '7d', @Query('limit') limit = 20) {
-    return this.service.activity(period, Number(limit));
+  activity(@Query() query: ActivityQueryDto) {
+    return this.service.activity(query);
   }
 }

@@ -5,3 +5,7 @@
 SELECT 'CREATE DATABASE warehouse'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'warehouse')
 \gexec
+
+SELECT 'CREATE DATABASE warehouse_test'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'warehouse_test')
+\gexec

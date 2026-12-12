@@ -21,7 +21,7 @@ import { OperationType } from '../operations/operation-type';
 })
 export class Operation extends Model {
   @PrimaryKey
-  @Column(DataTypes.UUID)
+  @Column({ type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4 })
   declare id: string;
 
   @Unique

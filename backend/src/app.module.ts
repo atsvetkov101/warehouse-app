@@ -1,22 +1,33 @@
 import { Module } from '@nestjs/common';
-import { SequelizeModule } from '@nestjs/sequelize';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { Role } from './entities/role';
-import { User } from './entities/user';
-import { Category } from './entities/category';
-import { Product } from './entities/product';
-import { Operation } from './entities/operation';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { SequelizeModule } from '@nestjs/sequelize';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
-import { ProductsModule } from './products/products.module';
-import { OperationsModule } from './operations/operations.module';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RolesGuard } from './common/guards/roles.guard';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { Category } from './entities/category';
+import { Operation } from './entities/operation';
+import { Product } from './entities/product';
+import { Role } from './entities/role';
+import { User } from './entities/user';
+import { OperationsModule } from './operations/operations.module';
+import { ProductsModule } from './products/products.module';
 
 const DEFAULT_DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/warehouse';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    JwtModule.registerAsync({
+      global: true,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('JWT_ACCESS_SECRET') ?? 'dev-access-secret',
+      }),
+    }),
     SequelizeModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
@@ -36,11 +47,17 @@ const DEFAULT_DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/wareho
         };
       },
     }),
+    // Модель User нужна глобальному JwtAuthGuard (проверка активности пользователя).
+    SequelizeModule.forFeature([User]),
     AuthModule,
     CategoriesModule,
     ProductsModule,
     OperationsModule,
     DashboardModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}
