@@ -59,7 +59,8 @@ export function OperationForm({
   const issue = useIssue();
   const ret = useReturn();
   const restock = useRestock();
-  const mutation = kind === OperationType.Issue ? issue : kind === OperationType.Return ? ret : restock;
+  const mutation =
+    kind === OperationType.Issue ? issue : kind === OperationType.Return ? ret : restock;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [stockError, setStockError] = useState<string | null>(null);
@@ -68,6 +69,8 @@ export function OperationForm({
   // Ключ живёт в state формы: генерируется при открытии, не меняется при ошибке,
   // сбрасывается вместе с закрытием формы (новый ключ при повторном открытии).
   const idempotencyKeyRef = useRef(makeIdempotencyKey());
+  // Защита от двойного submit до перерисовки кнопки в disabled.
+  const submittingRef = useRef(false);
 
   const schema = useMemo(() => buildSchema(kind), [kind]);
 
@@ -81,6 +84,8 @@ export function OperationForm({
   });
 
   async function onSubmit(values: OperationFormValues) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
     setStockError(null);
     setFormError(null);
@@ -101,7 +106,8 @@ export function OperationForm({
     } catch (error) {
       if (error instanceof ApiErrorClass && error.body.error === 'insufficient_stock') {
         const details = error.body.details;
-        const available = typeof details?.['available'] === 'number' ? details['available'] : undefined;
+        const available =
+          typeof details?.['available'] === 'number' ? details['available'] : undefined;
         const requested =
           typeof details?.['requested'] === 'number' ? details['requested'] : values.quantity;
         setStockError(`Недостаточно товара: доступно ${available ?? '—'}, запрошено ${requested}`);
@@ -114,34 +120,17 @@ export function OperationForm({
         toast.show(message, 'error');
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Modal
-      title={TITLES[kind]}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Отмена
-          </Button>
-          <Button
-            type="submit"
-            form="operation-form"
-            variant="primary"
-            isLoading={isSubmitting}
-          >
-            {CONFIRM_LABELS[kind]}
-          </Button>
-        </>
-      }
-    >
+    <Modal title={TITLES[kind]} onClose={onClose}>
       <p className="muted" style={{ marginTop: 0 }}>
         Товар: {productName}
       </p>
-      <form id="operation-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {formError ? <div className="form-error">{formError}</div> : null}
         {stockError ? <div className="form-error">{stockError}</div> : null}
         <Field label="Количество" htmlFor="op-quantity" error={errors.quantity?.message}>
@@ -164,6 +153,14 @@ export function OperationForm({
         <Field label="Комментарий" htmlFor="op-comment" error={errors.comment?.message}>
           <textarea id="op-comment" className="textarea" {...register('comment')} />
         </Field>
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            Отмена
+          </Button>
+          <Button type="submit" variant="primary" isLoading={isSubmitting}>
+            {CONFIRM_LABELS[kind]}
+          </Button>
+        </div>
       </form>
     </Modal>
   );
