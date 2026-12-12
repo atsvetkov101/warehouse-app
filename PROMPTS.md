@@ -4,6 +4,59 @@
 
 ---
 
+## 2026-12-12 — TASK4: багфикс создания/редактирования товара
+
+**Промт 1:**
+
+> при создании/редактировании продукта на фронтенд получаю ошибку "Некорректный ответ сервера"
+> POST /api/products
+
+Решение: причина — в `frontend/src/api/endpoints.ts` для `POST /products` и `PUT /products/:id`
+использовалась схема карточки `productCardSchema` (требует `initialStock` и `totals`), тогда как
+бэкенд в этих ответах возвращает `ProductListItemDto` (без этих полей) — Zod-валидация границы
+падала с `invalid_response`. Схема для `create`/`update` заменена на `productListItemSchema`
+(карточка `productCardSchema` остаётся только для `GET /products/:id`). Проверено вживую:
+`POST` (201) и `PUT` (200) возвращают ключи `category, createdAt, id, isActive, name, sku,
+stockCount, unit, updatedAt`. Схемы категорий и операций сверены с mapper'ами бэкенда — совпадают.
+
+---
+
+## 2026-12-12 — TASK4: Фронтенд (план)
+
+**Промт 1:**
+
+> начинаем работать над задачей TASK4-frontend.md
+> проанализируй, что требует разработки. составь план. сначала согласуем план.
+
+Решение: проведён gap-анализ скелета (TASK2) против `specs/03-frontend.md` и `specs/02-api.md`,
+составлен план `plans/TASK4-frontend-plan.md`: зависимости (RHF+Zod, RTL+jsdom, vitest.config),
+HTTP-клиент (провайдер токена, refresh-на-401, Zod-валидация границы, AbortSignal),
+auth-store (персистентность, login/logout/refresh, бутстрап `/auth/me`), роутинг и guard'ы
+(`ProtectedRoute`/`RoleRoute`/layout+sidebar по роли), UI-компоненты и стили, hooks TanStack Query,
+все страницы (login, каталог, карточка, формы товара, категории, журнал, дашборд),
+UX идемпотентности операций, обработка ошибок/toast, тесты, Docker и документация.
+План вынесен на согласование.
+
+**Промт 2:**
+
+> План принят — приступай к реализации
+
+**Промт 3:**
+
+> после каждого выполненного пункта из to-do list выполняй коммит в текущую ветку task4
+
+Решение: реализован фронтенд по шагам плана с коммитом после каждого пункта (ветка `task4`).
+Добавлены зависимости (RHF+Zod, RTL+jsdom) и vitest config; HTTP-клиент с провайдером токена,
+refresh-на-401 и Zod-валидацией границы; auth-store с персистентностью и bootstrap `/auth/me`;
+UI-каркас (styles.css + компоненты + Layout/Sidebar); роутинг (`ProtectedRoute`/`RoleRoute`);
+hooks TanStack Query; все страницы (login, каталог, карточка, формы товара, категории, журнал,
+дашборд); форма операции с идемпотентностью и защитой от двойного клика; тесты
+(unit + компонентные). Команды build/typecheck/lint/test — зелёные (backend 40 + frontend 11).
+`docker compose up --build` поднимает db + backend + frontend, вход `admin/admin123` через `/api`
+подтверждён. Обновлены README/WORKLOG.
+
+---
+
 ## 2026-12-12 — TASK3: Бэкенд (план)
 
 **Промт 1:**

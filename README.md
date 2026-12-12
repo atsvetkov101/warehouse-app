@@ -138,3 +138,36 @@ API-контракт между бэком и фронтом зафиксиро�
   T3 (конкурентная выдача), T4 (идемпотентность), CRUD/поиск/роли/soft-delete.
 
 CI (GitHub Actions) — отдельная задача.
+
+### Статус TASK4 (фронтенд)
+
+SPA реализован полностью по `specs/03-frontend.md`:
+
+- **Аутентификация**: форма `/login` (React Hook Form + Zod), JWT-токены в Zustand-store
+  с персистентностью (localStorage), bootstrap `GET /auth/me`, прозрачный refresh на 401.
+- **HTTP-клиент**: fetch-обёртка с Bearer, refresh-на-401 + retry, нормализация ошибок,
+  Zod-валидация ответов на границе (`frontend/src/api/client.ts`,
+  `frontend/src/types/api.schemas.ts`).
+- **Роутинг**: `ProtectedRoute` / `RoleRoute` / layout со sidebar по роли.
+- **Страницы**:
+  - `/` — каталог: поиск по названию, фильтры по категории и наличию, таблица
+    (остаток-badge, статус для admin), пагинация; для admin — создание, редактирование
+    и деактивация товара.
+  - `/products/:id` — карточка: крупный остаток, для admin `initialStock` и `totals`,
+    кнопки операций по роли/статусу, журнал операций с фильтром по типу.
+  - `/products/new`, `/products/:id/edit` (admin) — форма товара (остаток не редактируется).
+  - `/categories` (admin) — список с `productCount`, CRUD через модалки, предупреждение
+    `category_in_use`.
+  - `/operations` — глобальный журнал с фильтрами тип/товар/период и пагинацией.
+  - `/dashboard` — сводка, топ выдачи и лента активности по периодам.
+- **UX идемпотентности**: `Idempotency-Key` генерируется при открытии формы операции,
+  не сбрасывается при 409 `insufficient_stock` (показываются `available`/`requested`),
+  защита от двойного клика (disabled + спиннер).
+- **Тесты**: unit (idempotency, auth-store, нормализация ошибок) + компонентные
+  (форма операции — двойной клик; карточка — кнопки по роли).
+- Все команды (`build` / `typecheck` / `lint` / `test`) — зелёные; `docker compose up --build`
+  поднимает db + backend + frontend (SPA на http://localhost:8080).
+
+**Ограничение**: фильтр по пользователю в глобальном журнале не реализован — в API нет
+endpoint'а для списка пользователей (параметр `userId` у `GET /operations` доступен,
+но UI-источник данных отсутствует).

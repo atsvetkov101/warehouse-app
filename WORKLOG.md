@@ -171,3 +171,48 @@ Frontend-образ собирается: `tsc` резолвится из уст
 dashboard), «сложное место» (конкурентная выдача, идемпотентность, сходимость остатка)
 покрыто интеграционными тестами; миграции и сидеры выполняются при старте идемпотентно.
 CI (GitHub Actions) — отдельная задача.
+
+## TASK4 — Фронтенд (план `plans/TASK4-frontend-plan.md`)
+
+### Завершено
+
+- [x] **Зависимости/тесты**: добавлены `react-hook-form`, `@hookform/resolvers`,
+  `@testing-library/{react,dom,jest-dom,user-event}`, `jsdom`; `frontend/vitest.config.ts`
+  (jsdom + setup) и `src/test/setup.ts`; path-алиас `@/*`.
+- [x] **HTTP-клиент**: `src/api/client.ts` — провайдер токена через `api/auth-bridge`,
+  refresh-на-401 с повтором запроса, `AbortSignal`, нормализация ошибок и Zod-валидация
+  ответов на границе.
+- [x] **Zod-схемы** `src/types/api.schemas.ts` (зеркало `api.ts`); `endpoints.ts` дополнен
+  недостающими параметрами (`sortBy/sortDir`, `sku`, `isActive`, `name`, `productId`,
+  `userId`, `from/to`, `type`).
+- [x] **Auth-store**: персистентность (localStorage), действия `login/logout/refresh`
+  (single-flight), `isInitializing`, `bootstrap` (`GET /auth/me` + refresh-fallback),
+  регистрация моста токена.
+- [x] **UI-каркас**: `styles.css` (CSS-переменные, классы) и компоненты
+  `Button/Spinner/Badge/Field/Modal/ConfirmDialog/DataTable/Pagination/Toast` +
+  `Layout` со sidebar по роли.
+- [x] **Роутинг/providers**: `QueryClient` с обработкой ошибок, `AuthBootstrap`,
+  `ProtectedRoute`, `RoleRoute`, все маршруты страниц, подключение стилей.
+- [x] **Hooks**: query/mutation для products/categories/operations/dashboard + query keys
+  и инвалидация кэша.
+- [x] **Страницы**: `/login` (RHF+Zod); каталог (фильтры/таблица/пагинация, действия admin);
+  карточка товара (остаток, totals, кнопки по роли, журнал); формы товара
+  (`/products/new`, `/products/:id/edit`); категории (CRUD-модалки); глобальный журнал
+  (фильтры/пагинация); дашборд (summary/top-issued/activity).
+- [x] **Идемпотентность операций**: `features/operation-form.tsx` — ключ на форму,
+  сохранение ключа при 409 `insufficient_stock` (детали `available`/`requested`),
+  защита от двойного клика (guard + disabled + спиннер).
+- [x] **Тесты**: unit — auth-store (login/logout/refresh), нормализация ошибок клиента;
+  компонентные — форма операции (двойной клик → один запрос), карточка товара
+  (кнопки по роли). Frontend: 11 тестов.
+- [x] **Команды**: `build` / `typecheck` / `lint` / `test` — зелёные
+  (backend 40 + frontend 11 тестов).
+- [x] **Docker**: `docker compose up --build` поднимает db + backend + frontend; backend
+  применяет миграции/сидеры, SPA отдаётся nginx (http://localhost:8080); вход `admin/admin123`
+  через `/api` подтверждён.
+
+### Итог
+
+Фронтенд реализован полностью по `specs/03-frontend.md` и `specs/02-api.md`: все экраны,
+роли, UX идемпотентности и обработка ошибок. Ограничение: фильтр по пользователю в
+глобальном журнале не реализован (в API нет endpoint'а списка пользователей).
