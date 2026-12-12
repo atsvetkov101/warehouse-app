@@ -41,13 +41,13 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
 
 ## 3. Именование
 
-| Сущность | Стиль | Пример |
-| --- | --- | --- |
-| Файлы и директории | `kebab-case` | `order-pricing.ts` |
-| Типы, классы | `PascalCase` | `OrderPricing` |
-| Функции, переменные, методы | `camelCase` | `calculateTotal` |
-| Константы уровня модуля | `UPPER_SNAKE_CASE` | `MAX_RETRY_COUNT` |
-| Булевы переменные и поля | префикс `is` / `has` / `can` / `should` | `isArchived` |
+| Сущность                    | Стиль                                   | Пример             |
+| --------------------------- | --------------------------------------- | ------------------ |
+| Файлы и директории          | `kebab-case`                            | `order-pricing.ts` |
+| Типы, классы                | `PascalCase`                            | `OrderPricing`     |
+| Функции, переменные, методы | `camelCase`                             | `calculateTotal`   |
+| Константы уровня модуля     | `UPPER_SNAKE_CASE`                      | `MAX_RETRY_COUNT`  |
+| Булевы переменные и поля    | префикс `is` / `has` / `can` / `should` | `isArchived`       |
 
 - Без венгерской нотации и префиксов вроде `IUser` или `TResult`.
 - Не сокращаем слова, кроме общепринятых (`id`, `url`, `dto`, `ttl`).

@@ -1,0 +1,23 @@
+{
+  "name": "warehouse-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Full-stack приложение «Склад» — backend (NestJS) + frontend (React) + PostgreSQL",
+  "scripts": {
+    "build": "pnpm --filter @warehouse/backend build && pnpm --filter @warehouse/frontend build",
+    "dev": "concurrently \"pnpm --filter @warehouse/backend dev\" \"pnpm --filter @warehouse/frontend dev\"",
+    "start": "pnpm --filter @warehouse/backend start",
+    "test": "pnpm --filter @warehouse/backend test && pnpm --filter @warehouse/frontend test",
+    "test:coverage": "pnpm --filter @warehouse/backend test:coverage && pnpm --filter @warehouse/frontend test:coverage",
+    "test:watch": "pnpm --filter @warehouse/backend test:watch",
+    "lint": "pnpm --filter @warehouse/backend lint && pnpm --filter @warehouse/frontend lint",
+    "lint:fix": "pnpm --filter @warehouse/backend lint:fix && pnpm --filter @warehouse/frontend lint:fix",
+    "typecheck": "pnpm --filter @warehouse/backend typecheck && pnpm --filter @warehouse/frontend typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\" --ignore-path .gitignore",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\" --ignore-path .gitignore"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3"
+  }
+}

@@ -1,0 +1,24 @@
+# Зависимости (устанавливаются внутри образа из pnpm-lock.yaml).
+# Без этого хостовый node_modules (на Windows — junction'ы с абсолютными
+# путями) копируется в образ и затирает корректное pnpm-дерево,
+# ломая симлинки (например, node_modules/.bin/tsc).
+node_modules
+**/node_modules
+
+# Артефакты сборки и покрытия
+dist
+**/dist
+coverage
+**/coverage
+
+# VCS и служебные файлы
+.git
+.gitignore
+*.log
+
+# Локальное окружение и секреты
+.env
+.env.local
+
+# Временные файлы
+temp
