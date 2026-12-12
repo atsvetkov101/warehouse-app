@@ -74,7 +74,9 @@ docker compose up --build
 # Swagger:  http://localhost:3000/api/docs
 # БД:       postgres://postgres:postgres@localhost:5432/warehouse
 
-# 3. Миграции и сидеры (вручную, вне docker)
+# 3. Миграции и сидеры выполняются автоматически при старте backend
+#    (после подключения к БД, идемпотентно).
+#    Вручную (опционально):
 pnpm --filter @warehouse/backend migrate:up
 pnpm --filter @warehouse/backend seed
 ```
@@ -105,5 +107,34 @@ pnpm --filter @warehouse/backend seed
 
 Скелет готов: структура создана, все команды package.json выполняются,
 API-контракт между бэком и фронтом зафиксирован в `frontend/src/types/api.ts`
-и Swagger'е. Бизнес-логика операций, полный набор демо-данных и интеграционные
-тесты T1–T5 — следующие задачи.
+и Swagger'е.
+
+### Статус TASK3 (бэкенд)
+
+Бэкенд реализован полностью по `specs/`:
+
+- **Auth**: реальный JWT (access 15 мин / refresh 7 дней), `login` / `refresh` / `me`,
+  глобальные `JwtAuthGuard` (проверка активности пользователя) и `RolesGuard`
+  (`@Public`, `@Roles`, `@CurrentUser`).
+- **Единый формат ошибок** `{ error, message, details?, idempotencyKey?, timestamp }`,
+  `422 validation_failed` на ошибки DTO.
+- **Categories**: CRUD, `productCount`, поиск/сортировка, `204` на удаление,
+  `409 category_taken` / `category_in_use`.
+- **Products**: список (поиск по названию, фильтры `sku`/`categoryId`/`inStock`,
+  default `isActive=true`, `initialStock` скрыт), карточка с `totals`,
+  `POST/PUT/DELETE` (soft-delete), `409 sku_taken`, `404 not_found`.
+- **Operations**: `issue` / `return` / `restock` в одной транзакции (`SELECT … FOR UPDATE`),
+  обязательный `Idempotency-Key` (UUID) — повтор возвращает `200` без дубля,
+  `restock` только admin, `recipientName` обязателен для `issue`,
+  `409 insufficient_stock` / `product_inactive`.
+- **Журналы**: `GET /api/products/:productId/operations` (по товару),
+  `GET /api/operations` (глобальный, фильтры `type`/`productId`/`userId`/`from`/`to`).
+- **Dashboard**: `summary` (в т.ч. `operationsByType`), `top-issued`, `activity`.
+- **Старт-раннер** миграций и сидеров (`umzug`, таблицы `SequelizeMeta`/`SequelizeData`,
+  совместимо с `sequelize-cli`); выполняется при старте после подключения к БД.
+- **Демо-данные**: 3 пользователя, 6 категорий, 54 товара, 23 операции
+  (согласованы по BR-2).
+- **Тесты**: unit + интеграционные на реальном PostgreSQL — T1 (сходимость остатка),
+  T3 (конкурентная выдача), T4 (идемпотентность), CRUD/поиск/роли/soft-delete.
+
+CI (GitHub Actions) — отдельная задача.

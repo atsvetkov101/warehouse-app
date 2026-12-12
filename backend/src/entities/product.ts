@@ -19,7 +19,7 @@ import { Category } from './category';
 })
 export class Product extends Model {
   @PrimaryKey
-  @Column(DataTypes.UUID)
+  @Column({ type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4 })
   declare id: string;
 
   @Column({ type: DataTypes.STRING(128), allowNull: false })

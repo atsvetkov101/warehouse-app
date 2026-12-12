@@ -1,7 +1,12 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { getConnectionToken } from '@nestjs/sequelize';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Sequelize } from 'sequelize-typescript';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { validationExceptionFactory } from './common/validation/validation-exception.factory';
+import { runMigrationsAndSeeders } from './database/run-migrations';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -12,9 +17,15 @@ async function bootstrap(): Promise<void> {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.enableCors();
+
+  // Миграции и сидеры выполняются при старте, после подключения к БД.
+  const sequelize = app.get<Sequelize>(getConnectionToken());
+  await runMigrationsAndSeeders(sequelize);
 
   const config = new DocumentBuilder()
     .setTitle('Склад API')
