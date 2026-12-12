@@ -5,15 +5,15 @@ SPA на **React + Vite + TanStack Query**. Типизация TypeScript (`stri
 
 ## Стек
 
-| Назначение | Библиотека |
-|---|---|
-| UI-фреймворк | React 18 |
-| Сборка | Vite 8 |
-| Запросы к API / кэш | TanStack Query v5 |
-| Состояние auth | Zustand |
-| Роутинг | React Router v7 |
-| Валидация форм | React Hook Form + Zod |
-| HTTP-клиент | fetch-обёртка (без axios) с interceptors для Bearer и 401-refresh |
+| Назначение          | Библиотека                                                        |
+| ------------------- | ----------------------------------------------------------------- |
+| UI-фреймворк        | React 18                                                          |
+| Сборка              | Vite 8                                                            |
+| Запросы к API / кэш | TanStack Query v5                                                 |
+| Состояние auth      | Zustand                                                           |
+| Роутинг             | React Router v7                                                   |
+| Валидация форм      | React Hook Form + Zod                                             |
+| HTTP-клиент         | fetch-обёртка (без axios) с interceptors для Bearer и 401-refresh |
 
 ## Структура проекта (frontend/)
 
@@ -57,10 +57,12 @@ frontend/
 ## Страницы
 
 ### /login
+
 - Форма: `username`, `password`. Submit → `POST /auth/login` → токи в store → redirect `/`.
 - Ошибки: `unauthorized` (неверный логин/пароль), `user_inactive`.
 
 ### / (Каталог товаров)
+
 Главная страница для обеих ролей.
 
 - **Поиск/фильтры** (панель сверху):
@@ -74,6 +76,7 @@ frontend/
 - Для admin — кнопка «+ Товар» (открывает modal создания) и иконки редактирования/удаления.
 
 ### /products/:id (Карточка товара)
+
 - Шапка: название, sku, категория, единица, статус.
 - **Остаток**: крупно `stockCount`; для admin — также `initialStock` и `totals`
   (issued / returned / restocked).
@@ -85,21 +88,25 @@ frontend/
   получатель (recipientName), комментарий. Фильтр по типу. Пагинация.
 
 ### /products/new, /products/:id/edit (admin only)
+
 - Форма создания/редактирования товара: name, sku, categoryId (select), unit, initialStock
   (только при создании).
 - Редактирование **не** меняет `stockCount`/`initialStock` (BR-2, T2) — поля не редактируемы.
 
 ### /categories (admin only)
+
 - Список категорий с `productCount`.
 - CRUD через modals: создание, редактирование, удаление (с предупреждением при
   `category_in_use`).
 
 ### /operations (Глобальный журнал)
+
 - Таблица всех операций: дата, товар, тип, количество, пользователь, получатель.
 - Фильтры: тип, товар, пользователь, период (from/to).
 - Пагинация.
 
 ### /dashboard
+
 - **Карточки-сводка** (`GET /dashboard/summary`): всего товаров, активных, сумма остатков,
   нет в наличии, операций по типам.
 - **Топ выдачи** (`GET /dashboard/top-issued`): таблица топ-N по периоду (select 24h/7d/30d/all).

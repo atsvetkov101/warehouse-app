@@ -4,51 +4,130 @@
 
 ---
 
+## 2026-12-12 — Исправление сидера ролей (ошибка upsert)
+
+**Промт 1:**
+
+> C:\gh\warehouse-app>pnpm --filter @warehouse/backend seed
+> $ sequelize-cli db:seed:all
+> ...
+> == 001-roles: migrating =======
+> ERROR: Cannot read properties of undefined (reading 'primaryKeys')
+> [ELIFECYCLE] Command failed with exit code 1
+
+Решение: причина — `queryInterface.upsert(...)` вызван без `options.model`
+и с неверной формой аргументов. В Sequelize 6 `upsert` читает `model.primaryKeys`,
+поэтому `model === undefined` бросает `TypeError`. Сидер `001-roles.ts` переписан
+на идемпотентный `INSERT ... ON CONFLICT ("name") DO UPDATE` (upsert по
+естественному ключу `name`).
+
+---
+
+## 2026-12-12 — Автосоздание БД warehouse в docker-compose
+
+**Промт 1:**
+
+> давай доработаем C:\gh\warehouse-app\docker-compose.yml , чтобы автоматически создавалась БД warehouse
+
+Решение: добавлен init-скрипт `db/init/01-create-databases.sql` (идемпотентно создаёт БД `warehouse` и `warehouse_test`), примонтирован в `/docker-entrypoint-initdb.d:ro` сервиса `db`. Скрипты выполняются только на пустом `PGDATA`.
+
+---
+
+## 2026-12-12 — Запуск backend скриптом start
+
+**Промт 1:**
+
+> запусти бэкенд скриптом "start"
+
+Решение: запускаю `pnpm start` (root → `pnpm --filter @warehouse/backend start` → `node dist/main.js`).
+
+---
+
+## 2026-12-12 — Исправление сборки Docker (frontend)
+
+**Промт 1:**
+
+> выполняю docker compose up --build
+> получаю ошибку на строке RUN pnpm --filter @warehouse/frontend build
+> ... Error: Cannot find module '/app/frontend/node_modules/typescript/bin/tsc' ...
+
+Решение: причина — отсутствие `.dockerignore`, из-за чего хостовый `frontend/node_modules`
+(на Windows — junction'ы с абсолютными путями) копировался в образ и затирал корректное
+pnpm-дерево, установленное в контейнере. Добавлен `.dockerignore`, Dockerfile'ы приведены
+к workspace-паттерну (копирование обоих package.json до `pnpm install`).
+
+---
+
+## 2026-12-12 — TASK2: Скелет приложения
+
+**Промт 1:**
+
+> начинаем работать над задачей TASK2-skeleton.md
+
+**Промт 2:**
+
+> если требуется создавать временные файлы, то создавай их в директории temp внутри папки репозитория. добавь это правило в AGENTS.md
+
+Решение: в `AGENTS.md` добавлен раздел «Временные файлы» (temp/ в корне репозитория, в .gitignore).
+
+---
+
 ## 2026-12-12 — TASK1: Аналитическая проработка
 
 **Промт 1:**
+
 > Начинаем работать над задачей tasks\TASK1-analytics.md
 
 **Промт 2:**
+
 > Начинаем работать над аналитикой проекта. Прочитай содержимое проекта.
 
 **Промт 3:**
+
 > в Сущности явно добавь сущность Роль
 
 **Промт 4:**
+
 > расскажи как используются stockCount и initialStock
 
 **Промт 5:**
+
 > как будет работать дозагрузка товара на склад?
 
 Решение: отдельный тип операции `restock` (только admin), BR-2 расширен на +Σ(restock).
 
 **Промт 6:**
+
 > инварианты вычисляем по БД?
 
 Ответ: нет. Инварианты сохраняются механизмами (БД constraints + атомарная транзакция в приложении), по БД только проверяются тестами и агрегатами.
 
 **Промт 7:**
+
 > посмотри какие constraints можно проверять как инварианты в коде. напиши предложения
 
 Решение: добавлены таблицы C1–C16 (рантайм-проверки в коде) и T1–T5 (проверки тестами) в `specs/01-domain.md`. BR-1…BR-7 привязаны к соответствующим C/T-инвариантам.
 
 **Промт 8:**
+
 > да (переходим к specs/02-api.md — контракты API)
 
 Решение: создан `specs/02-api.md` — REST контракты: auth (login/refresh/me, JWT), categories, products (поиск/фильтры), operations (issue/return/restock с Idempotency-Key), journal, dashboard, матрица ролей, единый формат ошибок с machine codes.
 
 **Промт 9:**
+
 > да (продолжаем — specs/03-frontend.md)
 
 Решение: создан `specs/03-frontend.md` — React + Vite + TanStack Query + Zustand + React Router; страницы (login, каталог, карточка, операции, категории, журнал, дашборд); UX идемпотентности (key на форму, защита от двойного клика); обработка ошибок; тестирование фронтенда.
 
 **Промт 10:**
+
 > да (продолжаем — specs/04-database.md)
 
 Решение: создан `specs/04-database.md` — PostgreSQL 16, схема (roles/users/categories/products/operations) с CHECK/UNIQUE/FK/индексами; псевдокод транзакции операции (FOR UPDATE + идемпотентность); миграции sequelize-cli (5 шагов, обратимые); сидеры демо-данных; персистентность volume.
 
 **Промт 11:**
+
 > да (завершаем спецификацию — 05-nfr.md + specs/README.md + обновление README/WORKLOG)
 
 Решение: созданы `specs/05-nfr.md` (docker compose, Swagger, тесты T1–T5, CI GitHub Actions, безопасность, DoD) и `specs/README.md` (оглавление + таблица решений сложного места). Обновлены корневой `README.md` (ссылка на спецификацию) и `WORKLOG.md`.
