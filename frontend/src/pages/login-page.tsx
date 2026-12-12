@@ -1,61 +1,90 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { authApi } from '../api/endpoints';
+import { useForm } from 'react-hook-form';
+import { useLocation, useNavigate } from 'react-router';
+import { z } from 'zod';
+import { ApiErrorClass } from '../api/client';
+import { Button } from '../components/button';
+import { Field } from '../components/field';
 import { useAuthStore } from '../stores/auth-store';
 
-export function LoginPage() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const setTokens = useAuthStore((s) => s.setTokens);
-  const navigate = useNavigate();
+const loginSchema = z.object({
+  username: z.string().min(1, 'Введите логин'),
+  password: z.string().min(1, 'Введите пароль'),
+});
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+type LoginForm = z.infer<typeof loginSchema>;
+
+function getRedirectTarget(state: unknown): string {
+  if (typeof state === 'object' && state !== null && 'from' in state) {
+    const from = (state as Record<string, unknown>)['from'];
+    if (typeof from === 'string' && from.length > 0) return from;
+  }
+  return '/';
+}
+
+function mapLoginError(error: unknown): string {
+  if (error instanceof ApiErrorClass) {
+    if (error.body.error === 'unauthorized') return 'Неверный логин или пароль';
+    if (error.body.error === 'user_inactive') return 'Пользователь деактивирован';
+    return error.body.message;
+  }
+  return 'Не удалось войти. Попробуйте ещё раз.';
+}
+
+export function LoginPage() {
+  const login = useAuthStore((state) => state.login);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { username: '', password: '' },
+  });
+
+  async function onSubmit(values: LoginForm) {
+    setFormError(null);
     try {
-      const res = await authApi.login({ username, password });
-      setTokens(res.accessToken, res.refreshToken, res.user);
-      navigate('/');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка входа');
-    } finally {
-      setIsSubmitting(false);
+      await login(values.username, values.password);
+      navigate(getRedirectTarget(location.state), { replace: true });
+    } catch (error) {
+      setFormError(mapLoginError(error));
     }
   }
 
   return (
-    <div style={{ maxWidth: 360, margin: '80px auto' }}>
-      <h1>Вход в склад</h1>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      <form onSubmit={onSubmit}>
-        <div>
-          <label>
-            Логин
+    <div className="login-page">
+      <div className="login-card">
+        <h1>Вход в склад</h1>
+        {formError ? <div className="form-error">{formError}</div> : null}
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <Field label="Логин" htmlFor="username" error={errors.username?.message}>
             <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              id="username"
+              className="input"
               autoComplete="username"
+              {...register('username')}
             />
-          </label>
-        </div>
-        <div>
-          <label>
-            Пароль
+          </Field>
+          <Field label="Пароль" htmlFor="password" error={errors.password?.message}>
             <input
+              id="password"
+              className="input"
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
+              {...register('password')}
             />
-          </label>
-        </div>
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Вход…' : 'Войти'}
-        </button>
-      </form>
+          </Field>
+          <Button type="submit" variant="primary" isLoading={isSubmitting}>
+            Войти
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
