@@ -11,6 +11,7 @@ import {
   pagedProductsSchema,
   productCardSchema,
   productDeleteSchema,
+  productListItemSchema,
   refreshResponseSchema,
   topIssuedResponseSchema,
   voidSchema,
@@ -97,9 +98,9 @@ export const productsApi = {
     apiFetch(`/products${query(params)}`, { schema: pagedProductsSchema }),
   get: (id: string) => apiFetch(`/products/${id}`, { schema: productCardSchema }),
   create: (body: ProductCreateInput) =>
-    apiFetch('/products', { method: 'POST', body, schema: productCardSchema }),
+    apiFetch('/products', { method: 'POST', body, schema: productListItemSchema }),
   update: (id: string, body: ProductUpdateInput) =>
-    apiFetch(`/products/${id}`, { method: 'PUT', body, schema: productCardSchema }),
+    apiFetch(`/products/${id}`, { method: 'PUT', body, schema: productListItemSchema }),
   remove: (id: string) =>
     apiFetch(`/products/${id}`, { method: 'DELETE', schema: productDeleteSchema }),
   operations: (productId: string, params: ListProductOperationsParams = {}) =>

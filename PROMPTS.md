@@ -4,6 +4,23 @@
 
 ---
 
+## 2026-12-12 — TASK4: багфикс создания/редактирования товара
+
+**Промт 1:**
+
+> при создании/редактировании продукта на фронтенд получаю ошибку "Некорректный ответ сервера"
+> POST /api/products
+
+Решение: причина — в `frontend/src/api/endpoints.ts` для `POST /products` и `PUT /products/:id`
+использовалась схема карточки `productCardSchema` (требует `initialStock` и `totals`), тогда как
+бэкенд в этих ответах возвращает `ProductListItemDto` (без этих полей) — Zod-валидация границы
+падала с `invalid_response`. Схема для `create`/`update` заменена на `productListItemSchema`
+(карточка `productCardSchema` остаётся только для `GET /products/:id`). Проверено вживую:
+`POST` (201) и `PUT` (200) возвращают ключи `category, createdAt, id, isActive, name, sku,
+stockCount, unit, updatedAt`. Схемы категорий и операций сверены с mapper'ами бэкенда — совпадают.
+
+---
+
 ## 2026-12-12 — TASK4: Фронтенд (план)
 
 **Промт 1:**
