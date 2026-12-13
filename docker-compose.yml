@@ -18,9 +18,7 @@ services:
       - '5432:5432'
 
   backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    image: atsvetkov2020/warehouse-backend:latest
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/warehouse
       JWT_ACCESS_SECRET: change-me-access
@@ -33,9 +31,7 @@ services:
       - '3000:3000'
 
   frontend:
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile
+    image: atsvetkov2020/warehouse-frontend:latest
     depends_on:
       - backend
     ports:
