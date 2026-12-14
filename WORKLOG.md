@@ -261,3 +261,28 @@ CI (GitHub Actions) — отдельная задача.
 
 Юнит-тесты backend больше не требуют PostgreSQL, интеграционные запускаются отдельно
 (`test:integration`, нужна БД). Устранён вводящий в заблуждение `No test files found`.
+
+## Задача — GitHub Actions CI (план `plans/github-actions-ci-plan.md`)
+
+### Завершено
+
+- [x] Создан workflow `.github/workflows/ci.yml`: триггеры `push` в `main`/`master`
+      и `pull_request`, `concurrency` (отмена устаревших прогонов).
+- [x] Сервис `postgres:16-alpine` (healthcheck `pg_isready`) с тестовой БД
+      `warehouse_test`; на уровне job заданы `DATABASE_URL_TEST`, `JWT_ACCESS_SECRET`,
+      `JWT_REFRESH_SECRET` для интеграционных тестов.
+- [x] Шаги: `actions/checkout` → `pnpm/action-setup` (pnpm 12) → `actions/setup-node`
+      (Node 24, cache pnpm) → `pnpm install --frozen-lockfile` → `format:check` →
+      `lint` → `typecheck` → `build` → `test` — по разделу CI `specs/05-nfr.md`.
+- [x] Локально подтверждены зелёные `pnpm lint` и `pnpm typecheck`; `format:check`
+      на Windows показывает предупреждения по всем файлам из-за CRLF в рабочем дереве
+      (в git-индексе — LF: `i/lf w/crlf`), на Linux-CI проверка проходит. Сам workflow
+      приведён к стилю Prettier (`prettier --write`).
+- [x] Обновлён `README.md` — раздел «CI (GitHub Actions)».
+- [x] Промт зафиксирован в `PROMPTS.md`.
+
+### Итог
+
+CI на GitHub Actions запускается на PR и push в основную ветку, прогоняет линтер
+(ESLint), проверку формата, типов, сборку и все тесты (unit + интеграционные backend
+и тесты frontend). Интеграционные тесты получают PostgreSQL через service-контейнер.

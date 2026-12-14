@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-14 — Задача: GitHub Actions CI (линтер + тесты)
+
+**Промт 1:**
+
+> задача "добавить GitHub Actions, который запускает линтер и тесты."
+
+Решение: создан workflow `.github/workflows/ci.yml` (триггеры `push` в main/master и
+`pull_request`) — сервис `postgres:16-alpine` (БД `warehouse_test`) и шаги
+`pnpm install --frozen-lockfile` → `format:check` → `lint` → `typecheck` → `build` →
+`test` (с env `DATABASE_URL_TEST`/`JWT_*` для интеграционных тестов), согласно разделу
+CI из `specs/05-nfr.md`. Локально подтверждены зелёные `lint` и `typecheck`; `format:check`
+на Windows «красный» только из-за CRLF в рабочем дереве (в git-индексе — LF, на Linux-CI
+пройдёт). План — `plans/github-actions-ci-plan.md`. Обновлены `README.md` и `WORKLOG.md`.
+
+---
+
 ## 2026-12-14 — Задача: разделение unit- и integration-тестов backend
 
 **Промт 1:**
