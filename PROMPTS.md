@@ -4,6 +4,29 @@
 
 ---
 
+## 2026-12-14 — Задача: git pre-commit hook с eslint --fix
+
+**Промт 1:**
+
+> предложи, какую можно реализовать автоматическую проверку hook, pre-commit или аналог.
+> не реализовывай - только объясни.
+
+**Промт 2:**
+
+> если на pre-commit повесить вызов eslint --fix , то файлы автоматически обновятся ?
+
+**Промт 3:**
+
+> сделай этот вариант: на pre-commit повесить вызов eslint --fix
+
+Решение: подключены `husky@9` + `lint-staged@17` (root, `prepare: husky`), создан
+`lint-staged.config.js` (ESLint `--fix` по staged-файлам backend/frontend через
+`pnpm --filter … exec`) и `.husky/pre-commit`. Проверено на файле с нарушением `no-var`:
+`eslint --fix` заменил `var` на `const`, а lint-staged повторно застейджил исправление.
+План — `plans/pre-commit-eslint-fix-plan.md`; обновлены `README.md` и `WORKLOG.md`.
+
+---
+
 ## 2026-12-14 — Задача: skill `warehouse-task-workflow`
 
 **Промт 1:**
