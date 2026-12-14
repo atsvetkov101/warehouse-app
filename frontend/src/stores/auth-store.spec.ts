@@ -23,7 +23,11 @@ describe('auth-store', () => {
   it('login сохраняет токены и пользователя', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse(200, { accessToken: 'a1', refreshToken: 'r1', user: USER })),
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse(200, { accessToken: 'a1', refreshToken: 'r1', user: USER }),
+        ),
     );
 
     await useAuthStore.getState().login('admin', 'admin123');

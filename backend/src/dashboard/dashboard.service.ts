@@ -76,7 +76,11 @@ export class DashboardService {
     });
 
     const aggregated = new Map<string, { issued: number; returned: number }>();
-    for (const row of rows as unknown as Array<{ productId: string; type: string; total: string }>) {
+    for (const row of rows as unknown as Array<{
+      productId: string;
+      type: string;
+      total: string;
+    }>) {
       const entry = aggregated.get(row.productId) ?? { issued: 0, returned: 0 };
       const value = Number(row.total);
       if (row.type === OperationType.Issue) entry.issued = value;

@@ -70,6 +70,11 @@ docker compose up --build
 | `pnpm format`           | Prettier write                                 |
 | `pnpm format:check`     | Prettier проверка                              |
 
+> `pnpm format` и `pnpm format:check` не форматируют Markdown: файлы `*.md` исключены
+> через [`.prettierignore`](./.prettierignore) (документация, планы, задачи и логи
+> сохраняют авторскую разметку). Prettier применяется к `.ts`, `.tsx`, `.js`, `.json`,
+> `.yml`, `.yaml`.
+
 ### Тесты
 
 - `pnpm test:unit` — быстрые unit-тесты (`backend/src/**/*.spec.ts`), **БД не нужна**.

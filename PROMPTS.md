@@ -4,6 +4,57 @@
 
 ---
 
+## 2026-12-14 — Задача: исключить md-файлы из форматирования Prettier
+
+**Промт 1:**
+
+> можем исключить из форматирования md-файлы ?
+
+Решение: создан `.prettierignore` с паттерном `*.md`; в скрипты `format` и `format:check`
+(`package.json`) добавлен флаг `--ignore-path .prettierignore` (рядом с `.gitignore`).
+Проверено: `pnpm format:check` зелёный даже при наличии заведомо неформатированного
+`.md`-файла (после проверки удалён) — Markdown не проверяется и не форматируется.
+Обновлён `README.md`.
+
+---
+
+## 2026-12-14 — Задача: исправить форматирование (Prettier)
+
+**Промт 1:**
+
+> Run pnpm format:check
+> $ prettier --check "**/*.{ts,tsx,js,json,md,yml,yaml}" --ignore-path .gitignore
+> Checking formatting...
+> [warn] ARCHITECTURE.md
+> [warn] backend/src/categories/categories.controller.ts
+> [warn] backend/src/common/validation/validation-exception.factory.ts
+> [warn] backend/src/dashboard/dashboard.service.ts
+> [warn] backend/src/operations/operations.service.ts
+> [warn] backend/src/seeders/005-operations.ts
+> [warn] backend/test/dashboard.test.ts
+> [warn] backend/test/products.test.ts
+> [warn] frontend/src/api/client.ts
+> [warn] frontend/src/components/badge.tsx
+> [warn] frontend/src/components/pagination.tsx
+> [warn] frontend/src/pages/product-detail-page.tsx
+> [warn] frontend/src/stores/auth-store.spec.ts
+> [warn] plans/TASK3-backend-plan.md
+> [warn] pnpm-lock.yaml
+> [warn] specs/PROJECT.md
+> [warn] tasks/TASK3-backend.md
+> [warn] tasks/TASK4-frontend.md
+> [warn] Code style issues found in 18 files. Run Prettier with --write to fix.
+> [ELIFECYCLE] Command failed with exit code 1.
+> Error: Process completed with exit code 1.
+
+Решение: выполнен `pnpm format` (`prettier --write "**/*.{ts,tsx,js,json,md,yml,yaml}"`),
+который привёл все файлы к стилю `.prettierrc`. После этого `pnpm format:check` зелёный
+(«All matched files use Prettier code style!»), что снимает падение шага
+`Format check (Prettier)` в CI (`.github/workflows/ci.yml`). Дополнительно подтверждены
+зелёные `pnpm lint` и `pnpm typecheck`.
+
+---
+
 ## 2026-12-14 — Задача: GitHub Actions CI (линтер + тесты)
 
 **Промт 1:**

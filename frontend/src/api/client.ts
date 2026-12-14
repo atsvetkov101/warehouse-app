@@ -41,7 +41,10 @@ async function send<S extends z.ZodTypeAny>(
 }
 
 /** Нормализует тело ошибки из specs/02-api.md; при несоответствии — fallback. */
-export async function parseErrorResponse(res: Response, idempotencyKey?: string): Promise<ApiError> {
+export async function parseErrorResponse(
+  res: Response,
+  idempotencyKey?: string,
+): Promise<ApiError> {
   let raw: unknown;
   try {
     raw = await res.json();

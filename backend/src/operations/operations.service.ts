@@ -53,7 +53,10 @@ export class OperationsService {
     });
     if (existing) {
       this.logger.log(`Idempotent replay: key=${input.idempotencyKey} op=${existing.id}`);
-      return { operation: toOperationDto(await this.loadOperation(existing.id)), wasExisting: true };
+      return {
+        operation: toOperationDto(await this.loadOperation(existing.id)),
+        wasExisting: true,
+      };
     }
 
     const sequelize = this.operationModel.sequelize;
@@ -101,7 +104,10 @@ export class OperationsService {
       );
 
       await transaction.commit();
-      return { operation: toOperationDto(await this.loadOperation(created.id)), wasExisting: false };
+      return {
+        operation: toOperationDto(await this.loadOperation(created.id)),
+        wasExisting: false,
+      };
     } catch (error) {
       await transaction.rollback();
       if (this.isUniqueViolation(error)) {
@@ -193,6 +199,8 @@ export class OperationsService {
       return false;
     }
     const candidate = error as { name?: string; parent?: { code?: string }; code?: string };
-    return candidate.name === 'SequelizeUniqueConstraintError' || candidate.parent?.code === '23505';
+    return (
+      candidate.name === 'SequelizeUniqueConstraintError' || candidate.parent?.code === '23505'
+    );
   }
 }
