@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-14 — Задача: описание архитектуры проекта
+
+**Промт 1:**
+
+> задача "Выяснить и описать архитектуру проекта". в результате создай файл ARCHITECTURE.md
+
+Решение: собрана информация из `README.md`, `specs/`, ключевых файлов backend
+(`main.ts`, `app.module.ts`, `operations.service.ts`, `auth.service.ts`,
+`jwt-auth.guard.ts`, `run-migrations.ts`) и frontend (`App.tsx`, `client.ts`,
+`auth-bridge.ts`, `endpoints.ts`, `guards.tsx`), а также `docker-compose*.yml`
+и `nginx.conf`. Составлен план `plans/architecture-description-plan.md`; после
+согласования создан `ARCHITECTURE.md` (12 разделов, Mermaid-диаграммы context/
+container/layers/ER/sequence, clickable-ссылки на код). Запись добавлена в `WORKLOG.md`.
+
+---
+
 ## 2026-12-12 — TASK4: багфикс создания/редактирования товара
 
 **Промт 1:**

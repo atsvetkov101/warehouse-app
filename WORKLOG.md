@@ -216,3 +216,25 @@ CI (GitHub Actions) — отдельная задача.
 Фронтенд реализован полностью по `specs/03-frontend.md` и `specs/02-api.md`: все экраны,
 роли, UX идемпотентности и обработка ошибок. Ограничение: фильтр по пользователю в
 глобальном журнале не реализован (в API нет endpoint'а списка пользователей).
+
+## Задача — Описание архитектуры (план `plans/architecture-description-plan.md`)
+
+### Завершено
+
+- [x] Собрана информация об архитектуре из `README.md`, `specs/`, ключевых файлов
+      backend (`main.ts`, `app.module.ts`, `operations.service.ts`, `auth.service.ts`,
+      `jwt-auth.guard.ts`, `run-migrations.ts`) и frontend (`App.tsx`, `client.ts`,
+      `auth-bridge.ts`, `endpoints.ts`, `guards.tsx`), `docker-compose*.yml`, `nginx.conf`.
+- [x] Создан план `plans/architecture-description-plan.md`.
+- [x] Создан `ARCHITECTURE.md` — 12 разделов: обзор, контекст (C4-L1), контейнеры (C4-L2),
+      слои backend, слои frontend, домен и модель данных, ключевые потоки (login/refresh,
+      issue, идемпотентность, конкурентная выдача), сквозные механизмы, инфраструктура и
+      развёртывание, принятые решения и компромиссы, сводная схема зависимостей, ссылки.
+- [x] Добавлены Mermaid-диаграммы (context, container, layers, ER, sequence).
+- [x] Промт зафиксирован в `PROMPTS.md`.
+
+### Итог
+
+`ARCHITECTURE.md` описывает архитектуру монорепозитория (NestJS + React + PostgreSQL):
+слои, модули, потоки данных, транзакционное ядро операций, аутентификацию,
+инфраструктуру docker compose и принятые решения с компромиссами.
