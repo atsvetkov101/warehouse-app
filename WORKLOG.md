@@ -286,3 +286,37 @@ CI (GitHub Actions) — отдельная задача.
 CI на GitHub Actions запускается на PR и push в основную ветку, прогоняет линтер
 (ESLint), проверку формата, типов, сборку и все тесты (unit + интеграционные backend
 и тесты frontend). Интеграционные тесты получают PostgreSQL через service-контейнер.
+
+## Задача — Исправление форматирования (Prettier)
+
+### Завершено
+
+- [x] Выполнен `pnpm format` (`prettier --write "**/*.{ts,tsx,js,json,md,yml,yaml}"`) —
+      автоформатирование всех файлов по `.prettierrc`; исправлены 18 файлов из отчёта
+      `format:check` (ARCHITECTURE.md, backend-контроллеры/сервисы/сидеры/тесты,
+      frontend-компоненты/страницы/сторы, plans/tasks/specs, pnpm-lock.yaml).
+- [x] `pnpm format:check` зелёный: «All matched files use Prettier code style!».
+- [x] Подтверждены зелёные `pnpm lint` и `pnpm typecheck` (регрессий нет).
+- [x] Промт зафиксирован в `PROMPTS.md`.
+
+### Итог
+
+Устранено падение шага `Format check (Prettier)` в CI: все файлы репозитория
+соответствуют стилю Prettier.
+
+## Задача — Исключение md-файлов из форматирования Prettier
+
+### Завершено
+
+- [x] Создан `.prettierignore` с паттерном `*.md` (Markdown не форматируется).
+- [x] В скрипты `format`/`format:check` (`package.json`) добавлен
+      `--ignore-path .prettierignore` (рядом с `--ignore-path .gitignore`).
+- [x] Проверено: `pnpm format:check` зелёный даже при наличии заведомо
+      неформатированного `.md` (временный файл создан и удалён) — Markdown исключён.
+- [x] Обновлён `README.md` (поведение команд `pnpm format`/`pnpm format:check`).
+- [x] Промт зафиксирован в `PROMPTS.md`.
+
+### Итог
+
+Markdown-файлы (документация, планы, задачи, логи) больше не проверяются и не
+переформатируются Prettier; форматируются только `.ts/.tsx/.js/.json/.yml/.yaml`.

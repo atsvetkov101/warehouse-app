@@ -81,7 +81,12 @@ describe('Products', () => {
   it('список по умолчанию скрывает initialStock и неактивные товары', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
     await createProduct(sequelize, { name: 'Активный', categoryId, initialStock: 5 });
-    await createProduct(sequelize, { name: 'Скрытый', categoryId, initialStock: 5, isActive: false });
+    await createProduct(sequelize, {
+      name: 'Скрытый',
+      categoryId,
+      initialStock: 5,
+      isActive: false,
+    });
 
     const res = await request(app.getHttpServer())
       .get('/api/products')
@@ -109,7 +114,11 @@ describe('Products', () => {
 
   it('карточка содержит initialStock и totals по операциям', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    const productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 20 });
+    const productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      initialStock: 20,
+    });
 
     await request(app.getHttpServer())
       .post('/api/operations/issue')
@@ -128,7 +137,11 @@ describe('Products', () => {
 
   it('журнал операций по товару доступен на /products/:id/operations', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    const productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 10 });
+    const productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      initialStock: 10,
+    });
 
     await request(app.getHttpServer())
       .post('/api/operations/issue')
@@ -176,7 +189,11 @@ describe('Products', () => {
 
   it('PUT не меняет остаток', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    const productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 10 });
+    const productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      initialStock: 10,
+    });
 
     const res = await request(app.getHttpServer())
       .put(`/api/products/${productId}`)

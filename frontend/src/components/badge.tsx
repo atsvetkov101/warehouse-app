@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
 
 export type BadgeVariant =
-  | 'default'
-  | 'success'
-  | 'danger'
-  | 'muted'
-  | 'issue'
-  | 'return'
-  | 'restock';
+  'default' | 'success' | 'danger' | 'muted' | 'issue' | 'return' | 'restock';
 
 type BadgeProps = {
   variant?: BadgeVariant;

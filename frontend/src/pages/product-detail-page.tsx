@@ -73,8 +73,7 @@ export function ProductDetailPage() {
           </div>
           <h1 className="page__title">{product.name}</h1>
           <div className="page__subtitle">
-            Артикул: {product.sku ?? '—'} · Категория: {product.category.name} · Ед.:{' '}
-            {product.unit}{' '}
+            Артикул: {product.sku ?? '—'} · Категория: {product.category.name} · Ед.: {product.unit}{' '}
             <Badge variant={product.isActive ? 'success' : 'muted'}>
               {product.isActive ? 'активен' : 'неактивен'}
             </Badge>

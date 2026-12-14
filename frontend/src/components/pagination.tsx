@@ -19,21 +19,13 @@ export function Pagination({ page, pageSize, total, totalPages, onPageChange }: 
         Показано {from}–{to} из {total}
       </span>
       <div className="pagination__pages">
-        <Button
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
+        <Button size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
           Назад
         </Button>
         <span>
           Стр. {page} из {totalPages || 1}
         </span>
-        <Button
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-        >
+        <Button size="sm" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
           Вперёд
         </Button>
       </div>

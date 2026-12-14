@@ -4,7 +4,9 @@ import { UnprocessableEntityException, ValidationError } from '@nestjs/common';
  * Превращает ошибки class-validator в единый конверт 422 validation_failed
  * (specs/02-api.md), вместо стандартного 400 от ValidationPipe.
  */
-export function validationExceptionFactory(errors: ValidationError[]): UnprocessableEntityException {
+export function validationExceptionFactory(
+  errors: ValidationError[],
+): UnprocessableEntityException {
   const messages: string[] = [];
 
   const collect = (list: ValidationError[]): void => {

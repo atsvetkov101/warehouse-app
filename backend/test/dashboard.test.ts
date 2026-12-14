@@ -38,7 +38,11 @@ describe('Dashboard', () => {
 
   it('summary отражает товары и операции по типам', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    const productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 10 });
+    const productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      initialStock: 10,
+    });
 
     await request(app.getHttpServer())
       .post('/api/operations/issue')
@@ -58,7 +62,11 @@ describe('Dashboard', () => {
 
   it('top-issued возвращает товары по сумме выдачи', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    const productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 50 });
+    const productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      initialStock: 50,
+    });
 
     await request(app.getHttpServer())
       .post('/api/operations/issue')
@@ -77,7 +85,11 @@ describe('Dashboard', () => {
 
   it('activity возвращает последние операции', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    const productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 10 });
+    const productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      initialStock: 10,
+    });
 
     await request(app.getHttpServer())
       .post('/api/operations/issue')
