@@ -45,6 +45,7 @@ docker compose up --build
 # Swagger:  http://localhost:3000/api/docs
 # БД:       postgres://postgres:postgres@localhost:5432/warehouse
 ```
+
 ### Демо-вход (после seed)
 
 - admin / admin123 (роль `admin`)
@@ -52,20 +53,32 @@ docker compose up --build
 
 ### Команды (корневые, workspace)
 
-| Команда              | Что делает                          |
-| -------------------- | ----------------------------------- |
-| `pnpm install`       | установка зависимостей (workspace)  |
-| `pnpm build`         | сборка backend + frontend           |
-| `pnpm dev`           | параллельный dev backend + frontend |
-| `pnpm start`         | запуск собранного backend           |
-| `pnpm test`          | unit-тесты (backend + frontend)     |
-| `pnpm test:watch`    | режим наблюдения (backend)          |
-| `pnpm test:coverage` | покрытие v8                         |
-| `pnpm lint`          | ESLint (backend + frontend)         |
-| `pnpm lint:fix`      | ESLint с автоисправлением           |
-| `pnpm typecheck`     | tsc --noEmit (backend + frontend)   |
-| `pnpm format`        | Prettier write                      |
-| `pnpm format:check`  | Prettier проверка                   |
+| Команда                 | Что делает                                     |
+| ----------------------- | ---------------------------------------------- |
+| `pnpm install`          | установка зависимостей (workspace)             |
+| `pnpm build`            | сборка backend + frontend                      |
+| `pnpm dev`              | параллельный dev backend + frontend            |
+| `pnpm start`            | запуск собранного backend                      |
+| `pnpm test`             | все тесты: backend unit+integration + frontend |
+| `pnpm test:unit`        | unit-тесты без БД (backend + frontend)         |
+| `pnpm test:integration` | интеграционные тесты backend (нужна БД)        |
+| `pnpm test:watch`       | режим наблюдения (backend)                     |
+| `pnpm test:coverage`    | покрытие v8                                    |
+| `pnpm lint`             | ESLint (backend + frontend)                    |
+| `pnpm lint:fix`         | ESLint с автоисправлением                      |
+| `pnpm typecheck`        | tsc --noEmit (backend + frontend)              |
+| `pnpm format`           | Prettier write                                 |
+| `pnpm format:check`     | Prettier проверка                              |
+
+### Тесты
+
+- `pnpm test:unit` — быстрые unit-тесты (`backend/src/**/*.spec.ts`), **БД не нужна**.
+- `pnpm test:integration` — интеграционные тесты backend (`backend/test/**/*.test.ts`),
+  **требуют запущенный PostgreSQL**: `docker compose up -d db` (тестовая БД
+  `warehouse_test` создаётся init-скриптом `db/init`).
+- `pnpm test` — всё вместе: unit + integration backend и тесты frontend.
+- Один unit-файл без БД:
+  `pnpm --filter @warehouse/backend exec vitest run --project unit backend/src/.../*.spec.ts`.
 
 ### Структура проекта
 

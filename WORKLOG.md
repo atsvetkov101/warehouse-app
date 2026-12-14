@@ -177,42 +177,87 @@ CI (GitHub Actions) — отдельная задача.
 ### Завершено
 
 - [x] **Зависимости/тесты**: добавлены `react-hook-form`, `@hookform/resolvers`,
-  `@testing-library/{react,dom,jest-dom,user-event}`, `jsdom`; `frontend/vitest.config.ts`
-  (jsdom + setup) и `src/test/setup.ts`; path-алиас `@/*`.
+      `@testing-library/{react,dom,jest-dom,user-event}`, `jsdom`; `frontend/vitest.config.ts`
+      (jsdom + setup) и `src/test/setup.ts`; path-алиас `@/*`.
 - [x] **HTTP-клиент**: `src/api/client.ts` — провайдер токена через `api/auth-bridge`,
-  refresh-на-401 с повтором запроса, `AbortSignal`, нормализация ошибок и Zod-валидация
-  ответов на границе.
+      refresh-на-401 с повтором запроса, `AbortSignal`, нормализация ошибок и Zod-валидация
+      ответов на границе.
 - [x] **Zod-схемы** `src/types/api.schemas.ts` (зеркало `api.ts`); `endpoints.ts` дополнен
-  недостающими параметрами (`sortBy/sortDir`, `sku`, `isActive`, `name`, `productId`,
-  `userId`, `from/to`, `type`).
+      недостающими параметрами (`sortBy/sortDir`, `sku`, `isActive`, `name`, `productId`,
+      `userId`, `from/to`, `type`).
 - [x] **Auth-store**: персистентность (localStorage), действия `login/logout/refresh`
-  (single-flight), `isInitializing`, `bootstrap` (`GET /auth/me` + refresh-fallback),
-  регистрация моста токена.
+      (single-flight), `isInitializing`, `bootstrap` (`GET /auth/me` + refresh-fallback),
+      регистрация моста токена.
 - [x] **UI-каркас**: `styles.css` (CSS-переменные, классы) и компоненты
-  `Button/Spinner/Badge/Field/Modal/ConfirmDialog/DataTable/Pagination/Toast` +
-  `Layout` со sidebar по роли.
+      `Button/Spinner/Badge/Field/Modal/ConfirmDialog/DataTable/Pagination/Toast` +
+      `Layout` со sidebar по роли.
 - [x] **Роутинг/providers**: `QueryClient` с обработкой ошибок, `AuthBootstrap`,
-  `ProtectedRoute`, `RoleRoute`, все маршруты страниц, подключение стилей.
+      `ProtectedRoute`, `RoleRoute`, все маршруты страниц, подключение стилей.
 - [x] **Hooks**: query/mutation для products/categories/operations/dashboard + query keys
-  и инвалидация кэша.
+      и инвалидация кэша.
 - [x] **Страницы**: `/login` (RHF+Zod); каталог (фильтры/таблица/пагинация, действия admin);
-  карточка товара (остаток, totals, кнопки по роли, журнал); формы товара
-  (`/products/new`, `/products/:id/edit`); категории (CRUD-модалки); глобальный журнал
-  (фильтры/пагинация); дашборд (summary/top-issued/activity).
+      карточка товара (остаток, totals, кнопки по роли, журнал); формы товара
+      (`/products/new`, `/products/:id/edit`); категории (CRUD-модалки); глобальный журнал
+      (фильтры/пагинация); дашборд (summary/top-issued/activity).
 - [x] **Идемпотентность операций**: `features/operation-form.tsx` — ключ на форму,
-  сохранение ключа при 409 `insufficient_stock` (детали `available`/`requested`),
-  защита от двойного клика (guard + disabled + спиннер).
+      сохранение ключа при 409 `insufficient_stock` (детали `available`/`requested`),
+      защита от двойного клика (guard + disabled + спиннер).
 - [x] **Тесты**: unit — auth-store (login/logout/refresh), нормализация ошибок клиента;
-  компонентные — форма операции (двойной клик → один запрос), карточка товара
-  (кнопки по роли). Frontend: 11 тестов.
+      компонентные — форма операции (двойной клик → один запрос), карточка товара
+      (кнопки по роли). Frontend: 11 тестов.
 - [x] **Команды**: `build` / `typecheck` / `lint` / `test` — зелёные
-  (backend 40 + frontend 11 тестов).
+      (backend 40 + frontend 11 тестов).
 - [x] **Docker**: `docker compose up --build` поднимает db + backend + frontend; backend
-  применяет миграции/сидеры, SPA отдаётся nginx (http://localhost:8080); вход `admin/admin123`
-  через `/api` подтверждён.
+      применяет миграции/сидеры, SPA отдаётся nginx (http://localhost:8080); вход `admin/admin123`
+      через `/api` подтверждён.
 
 ### Итог
 
 Фронтенд реализован полностью по `specs/03-frontend.md` и `specs/02-api.md`: все экраны,
 роли, UX идемпотентности и обработка ошибок. Ограничение: фильтр по пользователю в
 глобальном журнале не реализован (в API нет endpoint'а списка пользователей).
+
+## Задача — Описание архитектуры (план `plans/architecture-description-plan.md`)
+
+### Завершено
+
+- [x] Собрана информация об архитектуре из `README.md`, `specs/`, ключевых файлов
+      backend (`main.ts`, `app.module.ts`, `operations.service.ts`, `auth.service.ts`,
+      `jwt-auth.guard.ts`, `run-migrations.ts`) и frontend (`App.tsx`, `client.ts`,
+      `auth-bridge.ts`, `endpoints.ts`, `guards.tsx`), `docker-compose*.yml`, `nginx.conf`.
+- [x] Создан план `plans/architecture-description-plan.md`.
+- [x] Создан `ARCHITECTURE.md` — 12 разделов: обзор, контекст (C4-L1), контейнеры (C4-L2),
+      слои backend, слои frontend, домен и модель данных, ключевые потоки (login/refresh,
+      issue, идемпотентность, конкурентная выдача), сквозные механизмы, инфраструктура и
+      развёртывание, принятые решения и компромиссы, сводная схема зависимостей, ссылки.
+- [x] Добавлены Mermaid-диаграммы (context, container, layers, ER, sequence).
+- [x] Промт зафиксирован в `PROMPTS.md`.
+- [x] Доработка C4-L1: убран актор «Разработчик» (и внутренний self-loop
+      JWT-аутентификации) из диаграммы контекста; deployment вынесен в отдельную
+      диаграмму C4-L3 в разделе 9; подразделы раздела 9 перенумерованы (9.1–9.5).
+
+### Итог
+
+`ARCHITECTURE.md` описывает архитектуру монорепозитория (NestJS + React + PostgreSQL):
+слои, модули, потоки данных, транзакционное ядро операций, аутентификацию,
+инфраструктуру docker compose и принятые решения с компромиссами.
+
+## Задача — Разделение unit- и integration-тестов backend (план `plans/vitest-unit-integration-split-plan.md`)
+
+### Завершено
+
+- [x] `backend/vitest.config.ts` переведён на `test.projects`:
+      проект `unit` (`src/**/*.spec.ts`, без `globalSetup`/`setupFiles`, БД не нужна)
+      и проект `integration` (`test/**/*.test.ts`, с `globalSetup`/`setupFiles`, таймауты).
+- [x] Плагин `unplugin-swc` задан на корневом уровне; проекты наследуют его через
+      `extends: true` (проверено — NestJS DI в интеграционных тестах резолвится).
+- [x] `fileParallelism: false` оставлен на корневом уровне (в Vitest 3 это `NonProjectOptions`).
+- [x] Скрипты: `backend` — `test:unit`, `test:integration`; root — `test:unit`, `test:integration`.
+- [x] Проверено: при остановленной БД `pnpm --filter @warehouse/backend test:unit` — 3 файла /
+      8 тестов, зелёный; при поднятой БД `test:integration` — 7 файлов / 32 теста, зелёный.
+- [x] Обновлён `README.md` (таблица команд + раздел «Тесты»); промт — в `PROMPTS.md`.
+
+### Итог
+
+Юнит-тесты backend больше не требуют PostgreSQL, интеграционные запускаются отдельно
+(`test:integration`, нужна БД). Устранён вводящий в заблуждение `No test files found`.
