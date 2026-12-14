@@ -69,6 +69,7 @@ docker compose up --build
 | `pnpm typecheck`        | tsc --noEmit (backend + frontend)              |
 | `pnpm format`           | Prettier write                                 |
 | `pnpm format:check`     | Prettier проверка                              |
+| `pnpm lint:staged`      | ESLint --fix по staged-файлам (git pre-commit) |
 
 > `pnpm format` и `pnpm format:check` не форматируют Markdown: файлы `*.md` исключены
 > через [`.prettierignore`](./.prettierignore) (документация, планы, задачи и логи
@@ -100,6 +101,21 @@ Workflow [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) запуска
 Интеграционные тесты backend требуют PostgreSQL: в CI поднимается service-контейнер
 `postgres:16-alpine` с тестовой БД `warehouse_test` (переменные `DATABASE_URL_TEST`,
 `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` заданы на уровне job).
+
+### Git-хуки (pre-commit)
+
+Репозиторий использует [Husky](https://typicode.github.io/husky/) +
+[lint-staged](https://github.com/lint-staged/lint-staged). Хук `pre-commit` автоматически
+прогоняет **ESLint с автоисправлением** (`eslint --fix`) по изменённым (staged) файлам
+backend и frontend и **повторно индексирует** исправления — они попадают в тот же коммит.
+
+- Хук ставится автоматически при `pnpm install` (скрипт `prepare: husky`).
+- Ручной прогон по staged-файлам: `pnpm lint:staged`.
+- Конфигурация — [`lint-staged.config.js`](./lint-staged.config.js); ESLint запускается в
+  каталоге соответствующего пакета (`pnpm --filter … exec`), поэтому подхватывается его
+  собственный `eslint.config.js`.
+- Ошибки, которые ESLint не может автоисправить, блокируют коммит; обойти хук можно через
+  `git commit --no-verify` (не рекомендуется).
 
 ### Структура проекта
 

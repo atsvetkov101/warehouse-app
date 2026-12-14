@@ -320,3 +320,27 @@ CI на GitHub Actions запускается на PR и push в основну�
 
 Markdown-файлы (документация, планы, задачи, логи) больше не проверяются и не
 переформатируются Prettier; форматируются только `.ts/.tsx/.js/.json/.yml/.yaml`.
+
+## Задача — git pre-commit hook с вызовом eslint --fix
+
+### Завершено
+
+- [x] Создан план `plans/pre-commit-eslint-fix-plan.md`.
+- [x] Добавлены devDependencies `husky@9` и `lint-staged@17` (root), скрипты
+      `prepare: husky` и `lint:staged` в `package.json`; обновлён `pnpm-lock.yaml`.
+- [x] Создан `lint-staged.config.js`: для `backend/**/*.ts` и `frontend/**/*.{ts,tsx}`
+      запускается `pnpm --filter <pkg> exec eslint --fix <files>` (в каталоге пакета,
+      чтобы подхватывался его `eslint.config.js`).
+- [x] Создан `.husky/pre-commit` → `pnpm exec lint-staged`; `pnpm exec husky` установил
+      `core.hooksPath=.husky/_`.
+- [x] Проверено на staged-файле с нарушением `no-var`: `eslint --fix` заменил `var` на
+      `const`, lint-staged повторно застейджил исправление (`git diff` пуст, файл в индексе).
+      Временный файл удалён.
+- [x] Обновлён `README.md` (раздел «Git-хуки (pre-commit)» + строка команды в таблице).
+- [x] Промты зафиксированы в `PROMPTS.md`.
+
+### Итог
+
+Локальный git-хук `pre-commit` автоматически прогоняет ESLint с автоисправлением по
+staged-файлам backend и frontend и включает исправления в тот же коммит; хук ставится
+автоматически при `pnpm install`. Неавтоисправимые ошибки блокируют коммит.

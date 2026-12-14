@@ -16,10 +16,14 @@
     "lint:fix": "pnpm --filter @warehouse/backend lint:fix && pnpm --filter @warehouse/frontend lint:fix",
     "typecheck": "pnpm --filter @warehouse/backend typecheck && pnpm --filter @warehouse/frontend typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\" --ignore-path .gitignore --ignore-path .prettierignore",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\" --ignore-path .gitignore --ignore-path .prettierignore"
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yml,yaml}\" --ignore-path .gitignore --ignore-path .prettierignore",
+    "lint:staged": "lint-staged",
+    "prepare": "husky"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.5.3"
   }
 }
