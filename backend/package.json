@@ -11,6 +11,8 @@
     "migrate:down": "sequelize-cli db:migrate:undo",
     "seed": "sequelize-cli db:seed:all",
     "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint \"src/**/*.ts\"",

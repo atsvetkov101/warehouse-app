@@ -31,9 +31,7 @@
 flowchart LR
     admin[Администратор] -->|каталог, категории, restock| sys[Приложение Склад]
     employee[Сотрудник] -->|выдача, возврат, журнал| sys
-    sys -->|JWT-аутентификация| sys
     sys -->|SQL| db[(PostgreSQL 16)]
-    dev[Разработчик] -->|docker compose up| sys
 ```
 
 **Акторы:**
@@ -46,7 +44,9 @@ flowchart LR
 **Внешние системы:**
 
 - **PostgreSQL 16** — единственный источник состояния; доступ через Sequelize.
-- **Docker / docker compose** — среда развёртывания и доставки.
+
+> Процесс развёртывания, публикация образов и актор-разработчик/DevOps вынесены
+> на deployment-представление (C4-L3) в раздел 9.
 
 ---
 
@@ -359,7 +359,31 @@ sequenceDiagram
 
 ## 9. Инфраструктура и развёртывание
 
-### 9.1 Варианты compose
+### 9.1 Диаграмма развёртывания (C4-L3)
+
+```mermaid
+flowchart TB
+    dev[Разработчик или DevOps]
+    registry[(Docker Hub)]
+    subgraph host[Хост с docker compose]
+        feNode[Контейнер frontend nginx и SPA]
+        beNode[Контейнер backend NestJS]
+        dbNode[Контейнер db PostgreSQL 16]
+        vol[(Volume pgdata)]
+        feNode -->|proxy_pass /api| beNode
+        beNode -->|SQL| dbNode
+        dbNode --> vol
+    end
+    dev -->|docker compose up| host
+    dev -->|docker push образов| registry
+    registry -.->|pull образов| host
+```
+
+Разработчик/DevOps собирает и публикует образы в Docker Hub, затем поднимает
+окружение через `docker compose up`. Внутри хоста — три контейнера, сеть
+`frontend → backend → db` и volume `pgdata`.
+
+### 9.2 Варианты compose
 
 | Файл                                                         | Назначение                                  |
 | ------------------------------------------------------------ | ------------------------------------------- |
@@ -373,18 +397,18 @@ sequenceDiagram
   здорового `db`, env `DATABASE_URL`/`JWT_*`/`PORT`.
 - **frontend**: образ `atsvetkov2020/warehouse-frontend:latest`, порт `8080:80`.
 
-### 9.2 Сеть и проксирование
+### 9.3 Сеть и проксирование
 
 Nginx отдаёт статику SPA и проксирует `/api/` на `backend:3000`
 ([`nginx.conf`](./frontend/nginx.conf:7)), с fallback на `index.html` для SPA-роутинга.
 
-### 9.3 Персистентность и миграции
+### 9.4 Персистентность и миграции
 
 - Данные в volume `pgdata` переживают перезапуск.
 - Миграции/сидеры применяются при старте backend идемпотентно (umzug + `SequelizeMeta`/`SequelizeData`).
 - Swagger доступен на `/api/docs`.
 
-### 9.4 Команды (pnpm workspace)
+### 9.5 Команды (pnpm workspace)
 
 Корневые команды проксируют backend и frontend
 ([`package.json`](./package.json:6)): `build`, `dev`, `start`, `test`, `test:coverage`,

@@ -4,6 +4,58 @@
 
 ---
 
+## 2026-12-14 — Задача: разделение unit- и integration-тестов backend
+
+**Промт 1:**
+
+> останови БД. да, давай, реализуй разделение запуска юнит-тестов без БД
+> и интеграционных с БД
+
+Решение: конфиг `backend/vitest.config.ts` переведён на `test.projects` — проект
+`unit` (`src/**/*.spec.ts`, без БД) и проект `integration` (`test/**/*.test.ts`,
+с `globalSetup`/`setupFiles`). Добавлены скрипты `test:unit` / `test:integration`
+(backend и root), обновлён `README.md`. План — `plans/vitest-unit-integration-split-plan.md`.
+
+---
+
+## 2026-12-14 — Диагностика: «No test files found» для unit-теста backend
+
+**Промт 1:**
+
+> пытаюсь запустить тест `backend/src/common/validation/validation-exception.factory.spec.ts`
+> — «No test files found».
+
+Решение: причина не в glob-паттерне `include`, а в `globalSetup`
+(`backend/test/global-setup.ts`), который требует запущенный PostgreSQL. Контейнер `db`
+(compose-проект `warehouse-app`) был остановлен, из-за чего `globalSetup` падал с
+`SequelizeConnectionRefusedError`, а Vitest выводил вводящее в заблуждение «No test files
+found». После `docker compose up -d db` исходная команда
+`pnpm --filter @warehouse/backend exec vitest run src/common/validation/validation-exception.factory.spec.ts`
+успешно находит файл и проходит (2 tests passed).
+
+---
+
+## 2026-12-14 — Доработка C4-L1 (убрать «Разработчика»)
+
+**Промт 1:**
+
+> проанализируй зачем в схеме "Контекст системы (C4-L1)" добавлен Разработчик. предложи за и против.
+
+Решение: разобран мотив включения (отражение требования «`docker compose up` одной
+командой» и публикации образов) и приведены аргументы за/против; рекомендован
+перенос деплоя на уровень C4-L3.
+
+**Промт 2:**
+
+> выполни вариант 1
+
+Решение: из диаграммы контекста (C4-L1) убран актор «Разработчик» и внутренний
+self-loop JWT-аутентификации; в раздел 9 добавлена deployment-диаграмма (C4-L3)
+с разработчиком/DevOps, Docker Hub и тремя контейнерами; подразделы раздела 9
+перенумерованы (9.1–9.5).
+
+---
+
 ## 2026-12-14 — Задача: описание архитектуры проекта
 
 **Промт 1:**
