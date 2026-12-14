@@ -80,6 +80,22 @@ docker compose up --build
 - Один unit-файл без БД:
   `pnpm --filter @warehouse/backend exec vitest run --project unit backend/src/.../*.spec.ts`.
 
+### CI (GitHub Actions)
+
+Workflow [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) запускается на pull request
+и на push в `main`/`master` и прогоняет:
+
+1. `pnpm install --frozen-lockfile`
+2. `pnpm format:check` (Prettier)
+3. `pnpm lint` (ESLint)
+4. `pnpm typecheck` (tsc)
+5. `pnpm build`
+6. `pnpm test` (unit + интеграционные backend и тесты frontend)
+
+Интеграционные тесты backend требуют PostgreSQL: в CI поднимается service-контейнер
+`postgres:16-alpine` с тестовой БД `warehouse_test` (переменные `DATABASE_URL_TEST`,
+`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` заданы на уровне job).
+
 ### Структура проекта
 
 ```
@@ -106,5 +122,6 @@ warehouse-app/
 │   └── package.json
 ├── docker-compose.yml        # db (postgres:16-alpine) + backend + frontend
 ├── .env.example              # DATABASE_URL, JWT secrets, PORT
-└── pnpm-workspace.yaml       # workspace: backend + frontend
+├── pnpm-workspace.yaml       # workspace: backend + frontend
+└── .github/workflows/ci.yml  # CI: линтер + тесты (GitHub Actions)
 ```
