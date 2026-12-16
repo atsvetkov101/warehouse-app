@@ -1,11 +1,12 @@
 # Архитектура проекта «Склад»
 
-> **Версия: v1** · Статус: ✅ релиз · Преемник: v2 (в разработке)
+> **Версия: v2** · Статус: ✅ релиз · Предшественник: v1
 > Реестр версий: [`docs/versions.md`](./docs/versions.md)
 
 Документ описывает архитектуру full-stack приложения «Склад»: назначение, стек,
 структуру слоёв, ключевые потоки данных, сквозные механизмы и инфраструктуру.
-Основа — фактический код репозитория и спецификация в [`specs/`](./specs/PROJECT.md) — **v1**.
+Основа — фактический код репозитория и спецификация в [`specs/v2/`](./specs/v2/PROJECT.md) — **v2**
+(поддержка нескольких складов). Базовая версия — **v1** ([`specs/`](./specs/PROJECT.md)).
 
 ---
 
@@ -22,9 +23,10 @@
 Тип системы: **SPA + stateless REST API + SQL-хранилище**, разворачивается одной
 командой `docker compose up`. Авторизация — JWT (access + refresh), роли — `admin`
 и `employee`. Ключевая особенность («сложное место») — корректная конкурентная
-выдача и идемпотентность операций.
+выдача **со склада**, идемпотентность операций, сходимость остатка **по складам**,
+атомарное **перемещение между складами** и **миграция данных v1→v2** без потери данных.
 
-Источники: [`README.md`](./README.md), [`specs/PROJECT.md`](./specs/PROJECT.md).
+Источники: [`README.md`](./README.md), [`specs/v2/PROJECT.md`](./specs/v2/PROJECT.md).
 
 ---
 
@@ -39,10 +41,11 @@ flowchart LR
 
 **Акторы:**
 
-- **Администратор** — полный CRUD каталога (товары, категории), дозагрузка
-  (`restock`), просмотр операций и дашборда.
-- **Сотрудник** — просмотр каталога, выдача (`issue`) и возврат (`return`),
-  просмотр журнала и дашборда. Не может менять каталог и создавать `restock`.
+- **Администратор** — полный CRUD каталога (товары, категории) и **складов**,
+  дозагрузка (`restock`), просмотр операций и дашборда.
+- **Сотрудник** — просмотр каталога, выдача (`issue`), возврат (`return`) и
+  **перемещение** (`transfer`) между складами, просмотр журнала и дашборда.
+  Не может менять каталог/склады и создавать `restock`.
 
 **Внешние системы:**
 
@@ -121,9 +124,10 @@ flowchart TB
 | -------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `auth`         | [`auth.service.ts`](./backend/src/auth/auth.service.ts:41)            | login / refresh / me, выпуск JWT, проверка `isActive`            |
 | `categories`   | [`categories.controller.ts`](./backend/src/categories/categories.controller.ts:1) | CRUD категорий, `productCount`, защита от удаления занятой |
-| `products`     | [`products.controller.ts`](./backend/src/products/products.controller.ts:1)       | каталог: список/поиск/фильтры, карточка, CRUD, soft-delete |
-| `operations`   | [`operations.service.ts`](./backend/src/operations/operations.service.ts:48)      | issue/return/restock в транзакции, идемпотентность, журналы |
-| `dashboard`    | [`dashboard.service.ts`](./backend/src/dashboard/dashboard.service.ts:1)          | summary, top-issued, activity по периодам                  |
+| `products`     | [`products.controller.ts`](./backend/src/products/products.controller.ts:1)       | каталог: список/поиск/фильтры (по складу), карточка, CRUD, soft-delete |
+| `warehouses`   | [`warehouses.controller.ts`](./backend/src/warehouses/warehouses.controller.ts:1) | CRUD складов (запись — admin), остатки склада, `warehouse_not_empty` |
+| `operations`   | [`operations.service.ts`](./backend/src/operations/operations.service.ts:48)      | issue/return/restock/transfer в транзакции, идемпотентность, журналы |
+| `dashboard`    | [`dashboard.service.ts`](./backend/src/dashboard/dashboard.service.ts:1)          | summary, top-issued, activity (разрез по складу)           |
 
 ### 4.3 Сквозные компоненты (`common/`)
 
@@ -143,17 +147,22 @@ flowchart TB
   [`role.ts`](./backend/src/entities/role.ts:1), [`user.ts`](./backend/src/entities/user.ts:1),
   [`category.ts`](./backend/src/entities/category.ts:1),
   [`product.ts`](./backend/src/entities/product.ts:1),
+  [`warehouse.ts`](./backend/src/entities/warehouse.ts:1),
+  [`stock.ts`](./backend/src/entities/stock.ts:1),
   [`operation.ts`](./backend/src/entities/operation.ts:1).
-- **Миграции** `001–005` в [`backend/src/migrations/`](./backend/src/migrations) — обратимые,
-  с `CHECK`/`UNIQUE`/`FK`/индексами.
+- **Миграции** `001–010` в [`backend/src/migrations/`](./backend/src/migrations) — обратимые,
+  с `CHECK`/`UNIQUE`/`FK`/индексами. v1 — `001–005`; v2 — `006–010` (склады, остатки,
+  `warehouse_id`/`target_warehouse_id`, миграция данных v1→v2).
 - **Сидеры** в [`backend/src/seeders/`](./backend/src/seeders) — роли, пользователи,
-  категории, товары, операции (идемпотентно).
-- **Старт-раннер** [`run-migrations.ts`](./backend/src/database/run-migrations.ts:51) —
+  категории, товары, склады, остатки, операции (идемпотентно).
+- **Старт-раннер** [`run-migrations.ts`](./backend/src/database/run-migrations.ts:1) —
   `umzug` применяет миграции (таблица `SequelizeMeta`) и сидеры (таблица `SequelizeData`)
   при старте после подключения к БД. Реестр — [`migrations.registry.ts`](./backend/src/database/migrations.registry.ts:1).
+  Механизм проверки миграции — [`migration-verify.ts`](./backend/src/database/migration-verify.ts:1).
 
 > Миграции и сидеры выполняются **автоматически при старте backend**, поэтому
-> `docker compose up` в чистом окружении сразу даёт рабочую БД с демо-данными.
+> `docker compose up` в чистом окружении сразу даёт рабочую БД с демо-данными, а запуск
+> v2 над БД v1 применяет **миграцию данных v1→v2** (миграции `006`–`010`).
 
 ---
 
@@ -210,10 +219,14 @@ flowchart TB
 | `/operations`      | [`operations-page.tsx`](./frontend/src/pages/operations-page.tsx:1) | все   |
 | `/dashboard`       | [`dashboard-page.tsx`](./frontend/src/pages/dashboard-page.tsx:1) | все     |
 | `/products/new`, `/products/:id/edit` | [`product-form-page.tsx`](./frontend/src/pages/product-form-page.tsx:1) | admin |
+| `/warehouses`      | [`warehouses-page.tsx`](./frontend/src/pages/warehouses-page.tsx:1) | admin |
 | `/categories`      | [`categories-page.tsx`](./frontend/src/pages/categories-page.tsx:1) | admin |
 
 Данные забираются через хуки [`hooks/`](./frontend/src/hooks): `use-products`,
-`use-operations`, `use-dashboard`, `use-categories`; ключи кэша — [`query-keys.ts`](./frontend/src/hooks/query-keys.ts:1).
+`use-operations`, `use-dashboard`, `use-categories`, `use-warehouses`; ключи кэша —
+[`query-keys.ts`](./frontend/src/hooks/query-keys.ts:1). Активный склад хранится в
+Zustand-сторе [`warehouse-store.ts`](./frontend/src/stores/warehouse-store.ts:1) и влияет на
+каталог, карточку товара, журнал и дашборд.
 
 ---
 
@@ -223,8 +236,12 @@ flowchart TB
 erDiagram
     ROLE ||--o{ USER : has
     CATEGORY ||--o{ PRODUCT : groups
+    PRODUCT ||--o{ STOCK : stored_as
+    WAREHOUSE ||--o{ STOCK : holds
     PRODUCT ||--o{ OPERATION : logs
     USER ||--o{ OPERATION : performs
+    WAREHOUSE ||--o{ OPERATION : source
+    WAREHOUSE ||--o{ OPERATION : target
 ```
 
 | Сущность    | Ключевые поля                                                                 | Ограничения                                             |
@@ -232,18 +249,25 @@ erDiagram
 | `Role`      | `name` (admin/employee), `description`                                        | `name` UNIQUE                                           |
 | `User`      | `username`, `passwordHash`, `displayName`, `roleId`, `isActive`               | `username` UNIQUE, FK → Role                            |
 | `Category`  | `name`, `description`                                                         | `name` UNIQUE                                           |
-| `Product`   | `name`, `sku`, `categoryId`, `unit`, `stockCount`, `initialStock`, `isActive` | `CHECK stock_count >= 0`, `sku` UNIQUE (частичный), FK  |
-| `Operation` | `idempotencyKey`, `type`, `productId`, `userId`, `recipientName`, `quantity`  | `idempotencyKey` UNIQUE, `CHECK quantity > 0`, FK       |
+| `Product`   | `name`, `sku`, `categoryId`, `unit`, `isActive`                               | `sku` UNIQUE (частичный), FK → Category                 |
+| `Warehouse` | `name`, `code`, `address`, `isActive`                                         | `name`/`code` UNIQUE, `CHECK` длины                     |
+| `Stock`     | `productId`, `warehouseId`, `quantity`, `initialQuantity`                     | `UNIQUE (product_id, warehouse_id)`, `CHECK quantity >= 0`, FK |
+| `Operation` | `idempotencyKey`, `type`, `productId`, `userId`, `warehouseId`, `targetWarehouseId`, `quantity` | `idempotencyKey` UNIQUE, `CHECK quantity > 0`, FK |
 
 - Все PK — `UUID`, генерируются приложением; имена в БД — `snake_case`
   (`define: { underscored: true }`, см. [`app.module.ts`](./backend/src/app.module.ts:46)).
 - Все FK — `ON DELETE RESTRICT` (защита ссылочной целостности журнала).
-- **Материализованный `stock_count`**: остаток хранится в `products` и меняется
-  только транзакцией операций, а не вычисляется из журнала на лету.
-- Инвариант сходимости (BR-2): `stock_count = initial_stock − Σissue + Σreturn + Σrestock`.
+- **Остаток по складу:** хранится в `stocks` на пару `(product_id, warehouse_id)` и меняется
+  только транзакцией операций, а не вычисляется из журнала на лету. Из `products` в v2
+  удалены денормализованные `stock_count`/`initial_stock`.
+- **Типы операций:** `issue`, `return`, `restock`, `transfer`. У каждой операции есть
+  `warehouse_id`; для `transfer` — ещё `target_warehouse_id` (склад-получатель).
+- Инвариант сходимости (BR-2/BR-3) — по паре `(product, warehouse)`:
+  `quantity = initial_quantity − Σissue + Σreturn + Σrestock ± transfer`.
+- Перемещение (BR-4) сохраняет суммарное количество по товару.
 
-Полное описание: [`specs/01-domain.md`](./specs/01-domain.md),
-[`specs/04-database.md`](./specs/04-database.md).
+Полное описание: [`specs/v2/01-domain.md`](./specs/v2/01-domain.md),
+[`specs/v2/04-database.md`](./specs/v2/04-database.md).
 
 ---
 
@@ -273,30 +297,67 @@ sequenceDiagram
 [`client.ts`](./frontend/src/api/client.ts:67),
 [`auth-bridge.ts`](./frontend/src/api/auth-bridge.ts:28).
 
-### 7.2 Выдача товара (issue) в транзакции
+### 7.2 Операция на складе (issue) в транзакции
 
 ```mermaid
 sequenceDiagram
     participant SPA as SPA
     participant API as OperationsService
     participant DB as PostgreSQL
-    SPA->>API: POST /api/operations/issue + Idempotency-Key
+    SPA->>API: POST /api/operations/issue + warehouseId + Idempotency-Key
     API->>DB: BEGIN
     API->>DB: SELECT ... FROM operations WHERE idempotency_key = key
     alt операция уже есть
         API-->>SPA: 200 существующая операция
     else новой нет
-        API->>DB: SELECT product FOR UPDATE
-        API->>API: проверка isActive и stockCount >= quantity
-        API->>DB: UPDATE products stock_count - quantity
-        API->>DB: INSERT INTO operations
+        API->>DB: SELECT stocks (product, warehouse) FOR UPDATE
+        API->>API: проверка isActive товара/склада и stocks.quantity >= quantity
+        API->>DB: UPDATE stocks quantity - quantity
+        API->>DB: INSERT INTO operations (warehouse_id)
         API->>DB: COMMIT
         API-->>SPA: 200 новая операция
     end
 ```
 
-Реализация: [`operations.service.ts`](./backend/src/operations/operations.service.ts:48).
+Реализация: [`operations.service.ts`](./backend/src/operations/operations.service.ts:1).
 Расчёт дельты остатка — чистая функция [`stock-delta.ts`](./backend/src/operations/stock-delta.ts:1).
+
+### 7.5 Перемещение между складами (transfer)
+
+```
+BEGIN
+  -- идемпотентность (как в 7.2)
+  -- блокировка ДВУХ строк stocks в детерминированном порядке (по warehouse_id)
+  SELECT quantity FROM stocks WHERE (product_id, source) FOR UPDATE
+  SELECT quantity FROM stocks WHERE (product_id, target) FOR UPDATE
+  -- нехватка на источнике → ROLLBACK, 409 insufficient_stock (ни одна строка не изменена)
+  UPDATE stocks SET quantity = quantity - qty WHERE (product_id, source)
+  UPSERT stocks SET quantity = quantity + qty WHERE (product_id, target)
+  INSERT INTO operations (type='transfer', warehouse_id=source, target_warehouse_id=target)
+COMMIT
+```
+
+Одна транзакция и детерминированный порядок блокировки дают **атомарность** (BR-4) и
+защиту от дедлока при встречных перемещениях. Проверяется тестами T5/T6
+([`transfer.test.ts`](./backend/test/transfer.test.ts:1)).
+
+### 7.6 Миграция данных v1→v2
+
+```mermaid
+sequenceDiagram
+    participant OP as Оператор
+    participant BE as Backend (startup)
+    participant DB as PostgreSQL
+    OP->>BE: docker compose up (v2 над БД v1)
+    BE->>DB: umzug применяет миграции 006–010
+    DB->>DB: 009: создать склад MAIN, перенести остатки v1 в stocks, проставить warehouse_id
+    DB->>DB: 010: warehouse_id NOT NULL, удалить products.stock_count/initial_stock
+    BE-->>OP: миграция завершена (fail-fast при ошибке)
+```
+
+Идемпотентно; каталог и журнал сохраняются, остатки v1 переносятся на склад по умолчанию.
+Проверка — [`migration-verify.ts`](./backend/src/database/migration-verify.ts:1) и
+`pnpm migration:verify` (см. [`README.md`](./README.md)).
 
 ### 7.3 Идемпотентность (двойной клик / повтор)
 
@@ -409,6 +470,7 @@ Nginx отдаёт статику SPA и проксирует `/api/` на `back
 
 - Данные в volume `pgdata` переживают перезапуск.
 - Миграции/сидеры применяются при старте backend идемпотентно (umzug + `SequelizeMeta`/`SequelizeData`).
+- При запуске v2 над БД v1 применяется **миграция данных v1→v2** (миграции `006`–`010`).
 - Swagger доступен на `/api/docs`.
 
 ### 9.5 Команды (pnpm workspace)
@@ -424,10 +486,13 @@ Nginx отдаёт статику SPA и проксирует `/api/` на `back
 
 | Решение                                             | Обоснование                                                          | Ссылка |
 | --------------------------------------------------- | -------------------------------------------------------------------- | ------ |
-| Материализованный `stock_count` + транзакция        | Быстрое чтение каталога и чёткая точка консистентности; блокировка на одной строке товара | [`specs/01-domain.md`](./specs/01-domain.md) |
+| Остаток по складу в `stocks` + транзакция           | Отдельный остаток на пару `(product, warehouse)`, чёткая точка консистентности; блокировка строк `stocks` | [`specs/v2/04-database.md`](./specs/v2/04-database.md) |
+| Миграция данных v1→v2 при старте (umzug)            | Обновление v1→v2 без ручного шага и без потери каталога/журнала      | [`specs/v2/04-database.md`](./specs/v2/04-database.md) |
+| Идемпотентная миграция (`ON CONFLICT`/`NOT EXISTS`) | Повторный запуск не создаёт дублей                                   | [`009-migrate-v1-data-to-v2.ts`](./backend/src/migrations/009-migrate-v1-data-to-v2.ts:1) |
 | `Role` как сущность (не enum)                       | Новые роли добавляются миграцией без изменения кода                  | [`specs/01-domain.md`](./specs/01-domain.md) |
-| Идемпотентность через `Idempotency-Key` + UNIQUE    | Двойной клик/повтор не создаёт дубль, повтор возвращает 200          | [`operations.service.ts`](./backend/src/operations/operations.service.ts:107) |
-| `restock` только admin                              | Разделение обязанностей: сотрудник выдаёт/принимает, админ дозагружает | [`specs/01-domain.md`](./specs/01-domain.md) |
+| Идемпотентность через `Idempotency-Key` + UNIQUE    | Двойной клик/повтор не создаёт дубль, повтор возвращает 200          | [`operations.service.ts`](./backend/src/operations/operations.service.ts:1) |
+| Детерминированный порядок блокировки двух `stocks`  | Перемещение атомарно и без дедлока при встречных transfer            | [`specs/v2/04-database.md`](./specs/v2/04-database.md) |
+| `restock`/склады только admin                       | Сотрудник выдаёт/принимает/перемещает, админ ведёт каталог и склады  | [`specs/v2/01-domain.md`](./specs/v2/01-domain.md) |
 | Soft-delete товара (`isActive = false`)             | Сохраняет ссылку журнала на товар (FK RESTRICT)                      | [`specs/01-domain.md`](./specs/01-domain.md) |
 | Zod-валидация на границе фронта                     | Ошибки контракта ловятся рано, домен остаётся типизированным          | [`client.ts`](./frontend/src/api/client.ts:84) |
 | Stateless backend                                   | Горизонтальное масштабирование, состояние только в БД                | [`app.module.ts`](./backend/src/app.module.ts:31) |
@@ -436,7 +501,8 @@ Nginx отдаёт статику SPA и проксирует `/api/` на `back
 
 - Фильтр по пользователю в глобальном журнале не реализован в UI — в API нет
   endpoint'а списка пользователей (параметр `userId` у `GET /operations` доступен).
-- CI (GitHub Actions) — отдельная задача.
+- Механизм проверки миграции запускается отдельной командой `pnpm migration:verify`
+  (не входит в `docker compose up`).
 
 ---
 
@@ -467,10 +533,16 @@ flowchart LR
 ## 12. Ссылки
 
 - Общее описание и запуск: [`README.md`](./README.md)
-- Спецификация: [`specs/PROJECT.md`](./specs/PROJECT.md)
+- Спецификация v2 (текущая): [`specs/v2/PROJECT.md`](./specs/v2/PROJECT.md)
+  ([домен](./specs/v2/01-domain.md), [API](./specs/v2/02-api.md),
+  [фронтенд](./specs/v2/03-frontend.md), [БД](./specs/v2/04-database.md),
+  [NFR](./specs/v2/05-nfr.md))
+- Спецификация v1 (базовая): [`specs/PROJECT.md`](./specs/PROJECT.md)
   ([домен](./specs/01-domain.md), [API](./specs/02-api.md),
   [фронтенд](./specs/03-frontend.md), [БД](./specs/04-database.md),
   [NFR](./specs/05-nfr.md))
+- Изменение требований v2: [`docs/change-request-v2.md`](./docs/change-request-v2.md)
+- Реестр версий: [`docs/versions.md`](./docs/versions.md)
 - Правила и процесс: [`AGENTS.md`](./AGENTS.md),
   [`docs/ai/CODINGSTYLE.md`](./docs/ai/CODINGSTYLE.md)
 - Журнал работ: [`WORKLOG.md`](./WORKLOG.md)

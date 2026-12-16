@@ -1,6 +1,6 @@
 # Спецификация «Склад» — v1
 
-> **Версия спецификации: v1** · Статус: ✅ релиз v1 · Преемник: [v2](./v2/README.md) (в разработке)
+> **Версия спецификации: v1** · Статус: ✅ релиз v1 · Преемник: [v2](./v2/README.md) (✅ релиз v2)
 > Реестр версий: [`docs/versions.md`](../docs/versions.md)
 
 Аналитическая проработка (этап 1 задания) для приложения «Склад». Каталог `specs/`
@@ -28,6 +28,6 @@
 ## Ссылки
 
 - Реестр версий документации: [`docs/versions.md`](../docs/versions.md)
-- Спецификация v2 (в разработке): [`specs/v2/`](./v2/README.md)
+- Спецификация v2 (✅ релиз): [`specs/v2/`](./v2/README.md)
 - Общее задание: [`docs/project_fullstack_app-warehouse.md`](../docs/project_fullstack_app-warehouse.md)
 - Изменение требований v2: [`docs/change-request-v2.md`](../docs/change-request-v2.md)
