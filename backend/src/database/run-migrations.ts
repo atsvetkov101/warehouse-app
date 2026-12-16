@@ -20,10 +20,34 @@ function toUmzugMigrations(entries: RegistryEntry[]) {
   }));
 }
 
+/** Опции запуска миграций. */
+export type RunMigrationsOptions = {
+  /** Имя последней применяемой миграции (включительно); по умолчанию — все. */
+  upTo?: string;
+};
+
+/**
+ * Ограничивает набор миграций по `upTo` (включительно).
+ * Используется проверкой миграции v1→v2, чтобы сначала воспроизвести схему v1.
+ */
+export function selectMigrations(entries: RegistryEntry[], upTo?: string): RegistryEntry[] {
+  if (!upTo) {
+    return entries;
+  }
+  const index = entries.findIndex((entry) => entry.name === upTo);
+  if (index === -1) {
+    throw new Error(`Unknown migration: ${upTo}`);
+  }
+  return entries.slice(0, index + 1);
+}
+
 /** Применяет только миграции (учёт в таблице SequelizeMeta). */
-export async function runMigrations(sequelize: Sequelize): Promise<void> {
+export async function runMigrations(
+  sequelize: Sequelize,
+  options: RunMigrationsOptions = {},
+): Promise<void> {
   const migrations = new Umzug<QueryInterface>({
-    migrations: toUmzugMigrations(MIGRATIONS),
+    migrations: toUmzugMigrations(selectMigrations(MIGRATIONS, options.upTo)),
     context: sequelize.getQueryInterface(),
     // Явное имя таблицы — совместимо с sequelize-cli (иначе `underscored`
     // приводит к `sequelize_meta`, и учёт миграций расходится).

@@ -104,6 +104,7 @@ docker compose up --build
 | `pnpm test`             | все тесты: backend unit+integration + frontend |
 | `pnpm test:unit`        | unit-тесты без БД (backend + frontend)         |
 | `pnpm test:integration` | интеграционные тесты backend (нужна БД)        |
+| `pnpm migration:verify` | проверка миграции v1→v2 (нужна БД)             |
 | `pnpm test:watch`       | режим наблюдения (backend)                     |
 | `pnpm test:coverage`    | покрытие v8                                    |
 | `pnpm lint`             | ESLint (backend + frontend)                    |
@@ -127,6 +128,42 @@ docker compose up --build
 - `pnpm test` — всё вместе: unit + integration backend и тесты frontend.
 - Один unit-файл без БД:
   `pnpm --filter @warehouse/backend exec vitest run --project unit backend/src/.../*.spec.ts`.
+
+### Проверка миграции v1→v2
+
+Механизм проверяет, что развёрнутая система v1 корректно обновляется до v2 **без потери
+данных**. Запускается одной командой (требуется PostgreSQL, как для интеграционных тестов):
+
+```bash
+pnpm migration:verify
+```
+
+Что происходит:
+
+1. в отдельной временной БД (`warehouse_migration_test`) применяется схема v1
+   (миграции `001`–`005`) и заливаются демо-данные v1;
+2. снимается **снапшот агрегатов v1** (количество `products`/`categories`/`operations`,
+   множество `operations.idempotency_key`, `products.stock_count`, `products.initial_stock`);
+3. запускаются миграции v2 (`006`–`010`) — миграция данных выполняется автоматически,
+   как при старте backend;
+4. агрегаты v1 и v2 сверяются по инвариантам:
+   - количество `products`, `categories`, `operations` до = после;
+   - множество `operations.idempotency_key` до = после (журнал целостен);
+   - `Σ stocks.quantity` по каждому товару (v2) = `products.stock_count` (v1);
+   - `stocks.initial_quantity` склада `MAIN` = `products.initial_stock` (v1);
+   - все `operations.warehouse_id IS NOT NULL` и указывают на склад по умолчанию.
+
+Любое расхождение приводит к падению теста (ненулевой код завершения) — пригодно для CI.
+Негативные кейсы (искусственная порча `stocks.quantity`/`stocks.initial_quantity`)
+проверяют, что расхождение действительно обнаруживается.
+
+Логика сверки вынесена в `backend/src/database/migration-verify.ts`
+(`captureV1Snapshot`, `captureV2State`, `verifyMigration`, `serializeSnapshot`/`parseSnapshot`),
+тест — `backend/test/migration-verify.test.ts` (T7), unit-тесты — `migration-verify.spec.ts`.
+
+> **Ручной сценарий через docker compose** (для проверки на «боевых» данных): поднять v1,
+> загрузить данные, снять `pg_dump`; в той же папке поднять v2 (`docker compose up --build`) —
+> миграции `006`–`010` применятся при старте; сверить агрегаты запросами из списка выше.
 
 ### CI (GitHub Actions)
 

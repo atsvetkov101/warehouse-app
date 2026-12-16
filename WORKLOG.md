@@ -491,3 +491,42 @@ staged-файлам backend и frontend и включает исправлени
 складам в карточке товара, форма перемещения, страница управления складами (admin),
 разрез по складу в каталоге/журнале/дашборде. UX «сложного места» (идемпотентность,
 защита от двойного клика, показ `details.available/requested`) сохранён и покрыт тестами.
+
+## TASK8 — Проверка миграции v1→v2 (план `plans/TASK8-migration-verify-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK8-migration-verify-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **Раннер миграций**: `run-migrations.ts` — параметр `{ upTo }` (применить миграции до
+      указанной включительно) для воспроизведения схемы v1; вспомогательная `selectMigrations`.
+- [x] **Модуль проверки миграции** `backend/src/database/migration-verify.ts`: `captureV1Snapshot`
+      (снапшот агрегатов v1), `captureV2State` (агрегаты v2), чистая `verifyMigration`
+      (сверка инвариантов), `assertMigrationValid` (бросает при расхождении),
+      `serializeSnapshot`/`parseSnapshot` (снапшот как JSON-артефакт).
+- [x] **Инварианты сверки** (спец `specs/v2/05-nfr.md`): количество `products`/`categories`/
+      `operations` до = после; множество `operations.idempotency_key` до = после;
+      `Σ stocks.quantity` по товару (v2) = `products.stock_count` (v1);
+      `stocks.initial_quantity` склада `MAIN` = `products.initial_stock` (v1);
+      все `operations.warehouse_id IS NOT NULL` и указывают на склад по умолчанию.
+- [x] **Unit-тесты** `migration-verify.spec.ts` (13 тестов): согласованные данные, каждое
+      расхождение (счётчики, ключи, остаток, начальный остаток, операции без склада,
+      операции не на складе по умолчанию, отсутствие склада по умолчанию), `assertMigrationValid`,
+      сериализация снапшота.
+- [x] **Интеграционный тест** `backend/test/migration-verify.test.ts` (T7): в отдельной временной
+      БД `warehouse_migration_test` применяются миграции v1 (`001`–`005`), заливаются демо-данные,
+      снимается снапшот, применяются миграции v2 (`006`–`010`, авто-миграция данных), выполняется
+      сверка; проверены идемпотентность повторного запуска и два негативных кейса (искусственная
+      порча `stocks.quantity`/`stocks.initial_quantity` → проверка падает).
+- [x] **Команда**: `pnpm migration:verify` (root + backend `package.json`) — запуск механизма
+      одной командой, ненулевой код при расхождении (пригодно для CI).
+- [x] **Документация**: README — раздел «Проверка миграции v1→v2» (сценарий, инварианты,
+      ручной docker-сценарий) и строка в таблице команд.
+- [x] **Команды зелёные**: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`
+      (unit + integration backend + frontend).
+
+### Итог TASK8
+
+Реализован механизм проверки миграции данных v1→v2: воспроизводимый сценарий
+v1 → снапшот → v2 (авто-миграция) → сверка агрегатов, запускаемый одной командой
+`pnpm migration:verify`. Расхождения ловятся (в т.ч. негативными кейсами), README описывает
+как проверить миграцию.
