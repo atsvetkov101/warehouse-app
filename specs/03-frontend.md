@@ -1,5 +1,8 @@
 # 03. Фронтенд
 
+> **Версия спецификации: v1** · Статус: ✅ релиз v1 · Преемник: [v2](./v2/README.md)
+> Реестр версий: [`docs/versions.md`](../docs/versions.md)
+
 SPA на **React + Vite + TanStack Query**. Типизация TypeScript (`strict`).
 Состояние аутентификации — **Zustand**. Роутинг — **React Router**.
 

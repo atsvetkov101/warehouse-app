@@ -1,5 +1,8 @@
 # 04. База данных
 
+> **Версия спецификации: v1** · Статус: ✅ релиз v1 · Преемник: [v2](./v2/README.md)
+> Реестр версий: [`docs/versions.md`](../docs/versions.md)
+
 **PostgreSQL 16** (Docker-образ `postgres:16-alpine`). ORM — Sequelize 6 +
 `sequelize-typescript` + `@nestjs/sequelize`. Миграции и сидеры — `sequelize-cli`.
 

@@ -1,5 +1,8 @@
 # 02. Контракты API
 
+> **Версия спецификации: v1** · Статус: ✅ релиз v1 · Преемник: [v2](./v2/README.md)
+> Реестр версий: [`docs/versions.md`](../docs/versions.md)
+
 REST API, базовый путь `/api`. JSON, UTF-8. Документация — Swagger/OpenAPI на `/api/docs`.
 
 ## Общие соглашения
