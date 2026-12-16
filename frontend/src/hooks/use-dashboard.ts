@@ -10,16 +10,16 @@ export function useDashboardSummary() {
   });
 }
 
-export function useTopIssued(period: DashboardPeriod) {
+export function useTopIssued(period: DashboardPeriod, warehouseId?: string) {
   return useQuery({
-    queryKey: queryKeys.dashboardTopIssued(period),
-    queryFn: () => dashboardApi.topIssued(period),
+    queryKey: queryKeys.dashboardTopIssued(period, warehouseId),
+    queryFn: () => dashboardApi.topIssued(period, 10, warehouseId),
   });
 }
 
-export function useActivity(period: DashboardPeriod) {
+export function useActivity(period: DashboardPeriod, warehouseId?: string) {
   return useQuery({
-    queryKey: queryKeys.dashboardActivity(period),
-    queryFn: () => dashboardApi.activity(period),
+    queryKey: queryKeys.dashboardActivity(period, warehouseId),
+    queryFn: () => dashboardApi.activity(period, 20, warehouseId),
   });
 }

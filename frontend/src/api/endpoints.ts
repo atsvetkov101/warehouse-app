@@ -9,12 +9,15 @@ import {
   pagedCategoriesSchema,
   pagedOperationsSchema,
   pagedProductsSchema,
+  pagedWarehouseStocksSchema,
+  pagedWarehousesSchema,
   productCardSchema,
   productDeleteSchema,
-  productListItemSchema,
   refreshResponseSchema,
   topIssuedResponseSchema,
   voidSchema,
+  warehouseDeleteSchema,
+  warehouseSchema,
 } from '../types/api.schemas';
 import type {
   CategoryInput,
@@ -25,6 +28,8 @@ import type {
   ProductCreateInput,
   ProductUpdateInput,
   RefreshRequest,
+  TransferInput,
+  WarehouseInput,
 } from '../types/api';
 
 export type SortDir = 'asc' | 'desc';
@@ -35,6 +40,7 @@ export type ListProductsParams = {
   name?: string;
   sku?: string;
   categoryId?: string;
+  warehouseId?: string;
   inStock?: boolean;
   isActive?: boolean;
   sortBy?: string;
@@ -49,12 +55,33 @@ export type ListCategoriesParams = {
   sortDir?: SortDir;
 };
 
+export type ListWarehousesParams = {
+  page?: number;
+  pageSize?: number;
+  name?: string;
+  isActive?: boolean;
+  sortBy?: string;
+  sortDir?: SortDir;
+};
+
+export type ListWarehouseStocksParams = {
+  page?: number;
+  pageSize?: number;
+  name?: string;
+  categoryId?: string;
+  inStock?: boolean;
+  sortBy?: string;
+  sortDir?: SortDir;
+};
+
 export type ListOperationsParams = {
   page?: number;
   pageSize?: number;
   type?: OperationType;
   productId?: string;
   userId?: string;
+  warehouseId?: string;
+  targetWarehouseId?: string;
   from?: string;
   to?: string;
   sortBy?: string;
@@ -65,6 +92,7 @@ export type ListProductOperationsParams = {
   page?: number;
   pageSize?: number;
   type?: OperationType;
+  warehouseId?: string;
 };
 
 // --- Auth ---
@@ -92,15 +120,31 @@ export const categoriesApi = {
   remove: (id: string) => apiFetch(`/categories/${id}`, { method: 'DELETE', schema: voidSchema }),
 };
 
+// --- Warehouses ---
+export const warehousesApi = {
+  list: (params: ListWarehousesParams = {}) =>
+    apiFetch(`/warehouses${query(params)}`, { schema: pagedWarehousesSchema }),
+  create: (body: WarehouseInput) =>
+    apiFetch('/warehouses', { method: 'POST', body, schema: warehouseSchema }),
+  update: (id: string, body: WarehouseInput) =>
+    apiFetch(`/warehouses/${id}`, { method: 'PUT', body, schema: warehouseSchema }),
+  remove: (id: string) =>
+    apiFetch(`/warehouses/${id}`, { method: 'DELETE', schema: warehouseDeleteSchema }),
+  stocks: (warehouseId: string, params: ListWarehouseStocksParams = {}) =>
+    apiFetch(`/warehouses/${warehouseId}/stocks${query(params)}`, {
+      schema: pagedWarehouseStocksSchema,
+    }),
+};
+
 // --- Products ---
 export const productsApi = {
   list: (params: ListProductsParams = {}) =>
     apiFetch(`/products${query(params)}`, { schema: pagedProductsSchema }),
   get: (id: string) => apiFetch(`/products/${id}`, { schema: productCardSchema }),
   create: (body: ProductCreateInput) =>
-    apiFetch('/products', { method: 'POST', body, schema: productListItemSchema }),
+    apiFetch('/products', { method: 'POST', body, schema: productCardSchema }),
   update: (id: string, body: ProductUpdateInput) =>
-    apiFetch(`/products/${id}`, { method: 'PUT', body, schema: productListItemSchema }),
+    apiFetch(`/products/${id}`, { method: 'PUT', body, schema: productCardSchema }),
   remove: (id: string) =>
     apiFetch(`/products/${id}`, { method: 'DELETE', schema: productDeleteSchema }),
   operations: (productId: string, params: ListProductOperationsParams = {}) =>
@@ -132,6 +176,13 @@ export const operationsApi = {
       idempotencyKey,
       schema: operationSchema,
     }),
+  transfer: (body: TransferInput, idempotencyKey: string) =>
+    apiFetch('/operations/transfer', {
+      method: 'POST',
+      body,
+      idempotencyKey,
+      schema: operationSchema,
+    }),
   listAll: (params: ListOperationsParams = {}) =>
     apiFetch(`/operations${query(params)}`, { schema: pagedOperationsSchema }),
 };
@@ -139,12 +190,12 @@ export const operationsApi = {
 // --- Dashboard ---
 export const dashboardApi = {
   summary: () => apiFetch('/dashboard/summary', { schema: dashboardSummarySchema }),
-  topIssued: (period: DashboardPeriod = '7d', limit = 10) =>
-    apiFetch(`/dashboard/top-issued?period=${period}&limit=${limit}`, {
+  topIssued: (period: DashboardPeriod = '7d', limit = 10, warehouseId?: string) =>
+    apiFetch(`/dashboard/top-issued${query({ period, limit, warehouseId })}`, {
       schema: topIssuedResponseSchema,
     }),
-  activity: (period: DashboardPeriod = '7d', limit = 20) =>
-    apiFetch(`/dashboard/activity?period=${period}&limit=${limit}`, {
+  activity: (period: DashboardPeriod = '7d', limit = 20, warehouseId?: string) =>
+    apiFetch(`/dashboard/activity${query({ period, limit, warehouseId })}`, {
       schema: activityResponseSchema,
     }),
 };

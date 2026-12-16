@@ -452,3 +452,42 @@ staged-файлам backend и frontend и включает исправлени
 (идемпотентно, без потери каталога и журнала). «Сложное место» (конкурентная выдача
 со склада, идемпотентность, сходимость остатка по складам, атомарность перемещения)
 покрыто интеграционными тестами T1–T6.
+
+## TASK7 — Фронтенд v2 (несколько складов) (план `plans/TASK7-frontend-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK7-frontend-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **Типы и схемы**: `types/api.ts` — `Warehouse`, `WarehouseInput`, `WarehouseStockItem`,
+      `ProductStock`, `ProductTotals` (+transfer), `OperationType.transfer`, `OperationInput.warehouseId`,
+      `TransferInput`, `ProductCard.totalStock/stocks`, `DashboardSummary.totalWarehouses`;
+      `types/api.schemas.ts` — Zod-схемы складов/остатков и расширенные схемы карточки/операции/дашборда.
+- [x] **API-слой**: `api/endpoints.ts` — `warehousesApi` (list/create/update/remove/stocks),
+      `operationsApi.transfer`, `warehouseId` в products/operations/dashboard; создание/обновление
+      товара возвращает карточку (`productCardSchema`).
+- [x] **Состояние и хуки**: Zustand-стор активного склада (`warehouse-store`, persist); `query-keys`
+      (+склады/остатки, дашборд с `warehouseId`); `use-warehouses` (CRUD + остатки склада);
+      инвалидация складов/остатков в `use-products`/`use-operations`; `useTransfer`.
+- [x] **Компоненты**: `features/warehouse-select.tsx` (переиспользуемый controlled-селект,
+      опция «Все склады», исключение источника), `features/warehouse-form.tsx` (admin, `warehouse_taken`);
+      `components/layout.tsx` — пункт «Склады» и глобальный селектор в шапке; вариант бейджа `transfer`.
+- [x] **Формы**: `operation-form.tsx` — селектор склада + режим `transfer` (источник/получатель,
+      кнопка недоступна без получателя), идемпотентность и защита от двойного клика сохранены;
+      `product-form.tsx` — `warehouseId` + `initialStock` при создании.
+- [x] **Страницы**: `warehouses-page.tsx` (admin, `/warehouses`, CRUD + `warehouse_not_empty`),
+      каталог (фильтр по активному складу), карточка товара (остатки по складам, суммарный
+      остаток, кнопка «Переместить», журнал со складом/получателем), глобальный журнал
+      (склад/склад-получатель, фильтр по складу), дашборд (склады, `transfer`, фильтр по складу).
+- [x] **Роутинг**: маршрут `/warehouses` под `RoleRoute role="admin"` в `App.tsx`.
+- [x] **Тесты** (vitest + RTL): форма операции (двойной клик → один запрос), форма перемещения
+      (получатель ≠ источник, кнопка недоступна без получателя), карточка товара (остатки по
+      складам и кнопки по роли), активный склад (`warehouse-store`). Итого frontend: 6 файлов, 15 тестов.
+- [x] **Команды зелёные**: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`,
+      `pnpm test:unit` (backend unit 11 + frontend 15).
+
+### Итог TASK7
+
+Фронтенд v2 реализован по `specs/v2/03-frontend.md`: глобальный выбор склада, остатки по
+складам в карточке товара, форма перемещения, страница управления складами (admin),
+разрез по складу в каталоге/журнале/дашборде. UX «сложного места» (идемпотентность,
+защита от двойного клика, показ `details.available/requested`) сохранён и покрыт тестами.

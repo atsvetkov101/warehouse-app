@@ -125,6 +125,22 @@ h3 {
   color: var(--color-muted);
 }
 
+.topbar__warehouse {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar__warehouse .select {
+  width: 240px;
+}
+
+.topbar__warehouse-label {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
 .page {
   padding: 24px;
   flex: 1;
@@ -361,6 +377,11 @@ h3 {
 .badge--restock {
   background: var(--color-success-bg);
   color: var(--color-success);
+}
+
+.badge--transfer {
+  background: #fef3c7;
+  color: #b45309;
 }
 
 /* --- Modal --- */

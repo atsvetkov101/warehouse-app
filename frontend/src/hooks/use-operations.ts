@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { operationsApi } from '../api/endpoints';
 import type { ListOperationsParams } from '../api/endpoints';
-import type { OperationInput } from '../types/api';
+import type { OperationInput, TransferInput } from '../types/api';
 import { queryKeys } from './query-keys';
 
 export function useOperations(params: ListOperationsParams) {
@@ -13,6 +13,11 @@ export function useOperations(params: ListOperationsParams) {
 
 type OperationMutationVariables = {
   input: OperationInput;
+  idempotencyKey: string;
+};
+
+type TransferMutationVariables = {
+  input: TransferInput;
   idempotencyKey: string;
 };
 
@@ -30,6 +35,8 @@ function useOperationMutation(
         queryKey: ['product-operations', operation.productId],
       });
       void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouses'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouse-stocks'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -45,4 +52,23 @@ export function useReturn() {
 
 export function useRestock() {
   return useOperationMutation((input, key) => operationsApi.restock(input, key));
+}
+
+export function useTransfer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ input, idempotencyKey }: TransferMutationVariables) =>
+      operationsApi.transfer(input, idempotencyKey),
+    onSuccess: (operation) => {
+      void queryClient.invalidateQueries({ queryKey: ['operations'] });
+      void queryClient.invalidateQueries({ queryKey: ['product', operation.productId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['product-operations', operation.productId],
+      });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouses'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouse-stocks'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
 }

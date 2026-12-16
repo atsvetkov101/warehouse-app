@@ -11,6 +11,7 @@ import { LoginPage } from './pages/login-page';
 import { OperationsPage } from './pages/operations-page';
 import { ProductDetailPage } from './pages/product-detail-page';
 import { ProductFormPage } from './pages/product-form-page';
+import { WarehousesPage } from './pages/warehouses-page';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,6 +43,7 @@ export function App() {
                   <Route element={<RoleRoute role="admin" />}>
                     <Route path="/products/new" element={<ProductFormPage mode="create" />} />
                     <Route path="/products/:id/edit" element={<ProductFormPage mode="edit" />} />
+                    <Route path="/warehouses" element={<WarehousesPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />
                   </Route>
                 </Route>
