@@ -22,6 +22,10 @@ export class ListProductsQueryDto extends PaginationQueryDto {
   categoryId?: string;
 
   @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
+
+  @IsOptional()
   @Transform(({ value }) => toBoolean(value))
   @IsBoolean()
   inStock?: boolean;

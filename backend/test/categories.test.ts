@@ -9,6 +9,7 @@ import {
   createProduct,
   createTestApp,
   createUser,
+  createWarehouse,
   getSequelize,
   loginAs,
   resetData,
@@ -20,6 +21,7 @@ describe('Categories', () => {
   let sequelize: Sequelize;
   let adminToken: string;
   let employeeToken: string;
+  let warehouseId: string;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -41,6 +43,7 @@ describe('Categories', () => {
     });
     adminToken = await loginAs(app, 'admin', 'admin123');
     employeeToken = await loginAs(app, 'employee1', 'emp123');
+    warehouseId = await createWarehouse(sequelize, { name: 'Основной', code: 'MAIN' });
   });
 
   it('admin создаёт категорию (201) и получает productCount в списке', async () => {
@@ -90,7 +93,7 @@ describe('Categories', () => {
 
   it('409 category_in_use при удалении категории с товарами', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 5 });
+    await createProduct(sequelize, { name: 'Винт', categoryId, warehouseId, initialStock: 5 });
 
     const res = await request(app.getHttpServer())
       .delete(`/api/categories/${categoryId}`)

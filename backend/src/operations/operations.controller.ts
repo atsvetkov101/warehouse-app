@@ -8,8 +8,9 @@ import { AuthenticatedUser } from '../common/types/authenticated-user';
 import { RoleName } from '../common/types/role-name';
 import { CreateOperationDto } from './dto/create-operation.dto';
 import { ListOperationsQueryDto } from './dto/list-operations-query.dto';
+import { TransferOperationDto } from './dto/transfer-operation.dto';
 import { OperationType } from './operation-type';
-import { OperationInput, OperationsService } from './operations.service';
+import { OperationInput, OperationsService, TransferInput } from './operations.service';
 
 @ApiTags('operations')
 @ApiBearerAuth()
@@ -56,6 +57,32 @@ export class OperationsController {
     return this.run(OperationType.Restock, user, dto, key, res);
   }
 
+  @Post('transfer')
+  @Roles(RoleName.Admin, RoleName.Employee)
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOperation({ summary: 'Перемещение товара между складами (transfer)' })
+  async transfer(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: TransferOperationDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const input: TransferInput = {
+      productId: dto.productId,
+      warehouseId: dto.warehouseId,
+      targetWarehouseId: dto.targetWarehouseId,
+      quantity: dto.quantity,
+      userId: user.id,
+      idempotencyKey: requireIdempotencyKey(key),
+    };
+    if (dto.recipientName !== undefined) input.recipientName = dto.recipientName;
+    if (dto.comment !== undefined) input.comment = dto.comment;
+
+    const result = await this.service.transfer(input);
+    res.status(result.wasExisting ? HttpStatus.OK : HttpStatus.CREATED);
+    return result.operation;
+  }
+
   @Get()
   @ApiOperation({ summary: 'Глобальный журнал операций' })
   listAll(@Query() query: ListOperationsQueryDto) {
@@ -72,6 +99,7 @@ export class OperationsController {
     const input: OperationInput = {
       type,
       productId: dto.productId,
+      warehouseId: dto.warehouseId,
       quantity: dto.quantity,
       userId: user.id,
       idempotencyKey: requireIdempotencyKey(key),

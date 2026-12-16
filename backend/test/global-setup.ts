@@ -23,7 +23,7 @@ export default async function globalSetup(): Promise<void> {
   await sequelize.authenticate();
   await runMigrations(sequelize);
   await sequelize.query(
-    'TRUNCATE "operations", "products", "users", "categories", "roles" RESTART IDENTITY CASCADE',
+    'TRUNCATE "operations", "stocks", "warehouses", "products", "users", "categories", "roles" RESTART IDENTITY CASCADE',
   );
   await sequelize.close();
 }

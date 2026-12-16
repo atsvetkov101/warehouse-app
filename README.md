@@ -11,8 +11,27 @@
 сходимость остатка с журналом).
 
 > **Следующая версия — v2** (несколько складов): изменение требований —
-> [`docs/change-request-v2.md`](./docs/change-request-v2.md), заготовка спецификации —
-> [`specs/v2/`](./specs/v2/README.md).
+> [`docs/change-request-v2.md`](./docs/change-request-v2.md), спецификация —
+> [`specs/v2/`](./specs/v2/README.md). Бэкенд v2 реализован
+> ([`TASK6-backend-v2.md`](./tasks/TASK6-backend-v2.md)).
+
+### Поддержка нескольких складов (v2, backend)
+
+- **Склады:** `GET/POST/PUT/DELETE /api/warehouses` (запись — только `admin`),
+  `GET /api/warehouses/:id/stocks` — остатки товаров на складе. Деактивация склада с
+  ненулевым остатком запрещена (`409 warehouse_not_empty`).
+- **Остаток по складу:** таблица `stocks` `(product_id, warehouse_id, quantity,
+  initial_quantity)`, `UNIQUE (product_id, warehouse_id)`, `CHECK (quantity >= 0)`;
+  остаток меняется только операциями.
+- **Операции:** `issue` / `return` / `restock` / **`transfer`** — с обязательным
+  `warehouseId` (для `transfer` — ещё `targetWarehouseId`); обязательный заголовок
+  `Idempotency-Key`. Перемещение сохраняет суммарное количество (BR-4).
+- **Создание товара:** `POST /api/products` принимает `warehouseId` и `initialStock` —
+  начальный остаток задаётся на выбранном складе (BR-9).
+- **Дашборд:** `GET /api/dashboard/*` — с разрезом по складу (`warehouseId`).
+- **Миграция v1→v2:** применяется автоматически при старте backend (миграции `006`–`010`,
+  идемпотентно): остатки v1 переносятся на склад `MAIN`, каталог и журнал сохраняются.
+  Спецификация и проверки — [`specs/v2/`](./specs/v2/README.md).
 
 ### Функциональность
 

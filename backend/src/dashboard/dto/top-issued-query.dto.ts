@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { DASHBOARD_PERIODS, DashboardPeriod } from '../period';
 
 export class TopIssuedQueryDto {
@@ -13,4 +13,8 @@ export class TopIssuedQueryDto {
   @Min(1)
   @Max(50)
   limit: number = 10;
+
+  @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
 }

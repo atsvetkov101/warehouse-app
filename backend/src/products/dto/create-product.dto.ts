@@ -20,6 +20,9 @@ export class CreateProductDto {
   @MaxLength(16)
   unit!: string;
 
+  @IsUUID()
+  warehouseId!: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(0)

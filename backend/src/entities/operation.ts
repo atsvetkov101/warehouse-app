@@ -11,6 +11,7 @@ import {
 import { DataTypes } from 'sequelize';
 import { Product } from './product';
 import { User } from './user';
+import { Warehouse } from './warehouse';
 import { OperationType } from '../operations/operation-type';
 
 @Table({
@@ -44,6 +45,19 @@ export class Operation extends Model {
 
   @BelongsTo(() => User)
   declare user?: User;
+
+  @ForeignKey(() => Warehouse)
+  @Column({ type: DataTypes.UUID, allowNull: false })
+  declare warehouseId: string;
+
+  @BelongsTo(() => Warehouse, { foreignKey: 'warehouseId', as: 'warehouse' })
+  declare warehouse?: Warehouse;
+
+  @Column({ type: DataTypes.UUID, allowNull: true })
+  declare targetWarehouseId: string | null;
+
+  @BelongsTo(() => Warehouse, { foreignKey: 'targetWarehouseId', as: 'targetWarehouse' })
+  declare targetWarehouse?: Warehouse;
 
   @Column({ type: DataTypes.STRING(128), allowNull: true })
   declare recipientName: string | null;

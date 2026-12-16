@@ -10,6 +10,7 @@ import {
   createProduct,
   createTestApp,
   createUser,
+  createWarehouse,
   getSequelize,
   getStock,
   loginAs,
@@ -30,6 +31,7 @@ describe('Idempotency (T4)', () => {
   let sequelize: Sequelize;
   let employeeToken: string;
   let productId: string;
+  let warehouseId: string;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -50,12 +52,18 @@ describe('Idempotency (T4)', () => {
     });
     employeeToken = await loginAs(app, 'employee1', 'emp123');
     const categoryId = await createCategory(sequelize, 'Крепёж');
-    productId = await createProduct(sequelize, { name: 'Винт', categoryId, initialStock: 10 });
+    warehouseId = await createWarehouse(sequelize, { name: 'Основной', code: 'MAIN' });
+    productId = await createProduct(sequelize, {
+      name: 'Винт',
+      categoryId,
+      warehouseId,
+      initialStock: 10,
+    });
   });
 
   it('повтор запроса с тем же Idempotency-Key не создаёт вторую выдачу', async () => {
     const key = randomUUID();
-    const body = { productId, quantity: 3, recipientName: 'Иванов И.И.' };
+    const body = { productId, warehouseId, quantity: 3, recipientName: 'Иванов И.И.' };
 
     const first = await request(app.getHttpServer())
       .post('/api/operations/issue')
@@ -74,14 +82,14 @@ describe('Idempotency (T4)', () => {
     expect(second.body.idempotencyKey).toBe(key);
 
     expect(await countOperations(sequelize, productId)).toBe(1);
-    expect(await getStock(sequelize, productId)).toBe(7);
+    expect(await getStock(sequelize, productId, warehouseId)).toBe(7);
   });
 
   it('422 validation_failed без заголовка Idempotency-Key', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/operations/issue')
       .set('Authorization', `Bearer ${employeeToken}`)
-      .send({ productId, quantity: 1, recipientName: 'Иванов' });
+      .send({ productId, warehouseId, quantity: 1, recipientName: 'Иванов' });
     expect(res.status).toBe(422);
     expect(res.body.error).toBe('validation_failed');
   });
@@ -91,7 +99,7 @@ describe('Idempotency (T4)', () => {
       .post('/api/operations/issue')
       .set('Authorization', `Bearer ${employeeToken}`)
       .set('Idempotency-Key', randomUUID())
-      .send({ productId, quantity: 1 });
+      .send({ productId, warehouseId, quantity: 1 });
     expect(res.status).toBe(422);
     expect(res.body.error).toBe('validation_failed');
   });

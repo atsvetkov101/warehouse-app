@@ -25,10 +25,10 @@ const BASE_NAMES = [
   'Сверло',
 ] as const;
 
-const PRODUCT_COUNT = 54;
+export const PRODUCT_COUNT = 54;
 
 /** Детерминированный UUID позиции по её номеру (для идемпотентного сида). */
-function productId(index: number): string {
+export function productId(index: number): string {
   return `a0000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`;
 }
 
@@ -41,22 +41,13 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     const base = BASE_NAMES[(n - 1) % BASE_NAMES.length];
     const name = `${base} №${n}`;
     const sku = n % 2 === 0 ? `SKU-${String(n).padStart(4, '0')}` : null;
-    const initialStock = (n * 7) % 91;
 
-    // DO NOTHING: остаток уже мог быть изменён операциями (BR-2) — не сбрасываем его.
     await sequelize.query(
-      `INSERT INTO "products" ("id", "name", "sku", "category_id", "unit", "stock_count", "initial_stock", "is_active")
-       VALUES (:id, :name, :sku, :categoryId, :unit, :initialStock, :initialStock, true)
+      `INSERT INTO "products" ("id", "name", "sku", "category_id", "unit", "is_active")
+       VALUES (:id, :name, :sku, :categoryId, :unit, true)
        ON CONFLICT ("id") DO NOTHING`,
       {
-        replacements: {
-          id: productId(n),
-          name,
-          sku,
-          categoryId,
-          unit,
-          initialStock,
-        },
+        replacements: { id: productId(n), name, sku, categoryId, unit },
       },
     );
   }

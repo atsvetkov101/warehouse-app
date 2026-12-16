@@ -9,6 +9,7 @@ import {
   createProduct,
   createTestApp,
   createUser,
+  createWarehouse,
   getSequelize,
   loginAs,
   resetData,
@@ -19,6 +20,7 @@ describe('Dashboard', () => {
   let app: INestApplication;
   let sequelize: Sequelize;
   let adminToken: string;
+  let warehouseId: string;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -34,13 +36,15 @@ describe('Dashboard', () => {
     await seedRoles(sequelize);
     await createUser(sequelize, { username: 'admin', password: 'admin123', roleId: ROLE_ADMIN_ID });
     adminToken = await loginAs(app, 'admin', 'admin123');
+    warehouseId = await createWarehouse(sequelize, { name: 'Основной', code: 'MAIN' });
   });
 
-  it('summary отражает товары и операции по типам', async () => {
+  it('summary отражает товары, склады и операции по типам', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
     const productId = await createProduct(sequelize, {
       name: 'Винт',
       categoryId,
+      warehouseId,
       initialStock: 10,
     });
 
@@ -48,15 +52,26 @@ describe('Dashboard', () => {
       .post('/api/operations/issue')
       .set('Authorization', `Bearer ${adminToken}`)
       .set('Idempotency-Key', randomUUID())
-      .send({ productId, quantity: 4, recipientName: 'Иванов' });
+      .send({ productId, warehouseId, quantity: 4, recipientName: 'Иванов' });
 
     const res = await request(app.getHttpServer())
       .get('/api/dashboard/summary')
       .set('Authorization', `Bearer ${adminToken}`);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ totalProducts: 1, activeProducts: 1, totalStockUnits: 6 });
-    expect(res.body.operationsByType).toMatchObject({ issue: 1, return: 0, restock: 0 });
+    expect(res.body).toMatchObject({
+      totalProducts: 1,
+      activeProducts: 1,
+      totalWarehouses: 1,
+      totalStockUnits: 6,
+      outOfStock: 0,
+    });
+    expect(res.body.operationsByType).toMatchObject({
+      issue: 1,
+      return: 0,
+      restock: 0,
+      transfer: 0,
+    });
     expect(typeof res.body.lastUpdatedAt).toBe('string');
   });
 
@@ -65,6 +80,7 @@ describe('Dashboard', () => {
     const productId = await createProduct(sequelize, {
       name: 'Винт',
       categoryId,
+      warehouseId,
       initialStock: 50,
     });
 
@@ -72,7 +88,7 @@ describe('Dashboard', () => {
       .post('/api/operations/issue')
       .set('Authorization', `Bearer ${adminToken}`)
       .set('Idempotency-Key', randomUUID())
-      .send({ productId, quantity: 7, recipientName: 'Иванов' });
+      .send({ productId, warehouseId, quantity: 7, recipientName: 'Иванов' });
 
     const res = await request(app.getHttpServer())
       .get('/api/dashboard/top-issued?period=all&limit=10')
@@ -88,6 +104,7 @@ describe('Dashboard', () => {
     const productId = await createProduct(sequelize, {
       name: 'Винт',
       categoryId,
+      warehouseId,
       initialStock: 10,
     });
 
@@ -95,7 +112,7 @@ describe('Dashboard', () => {
       .post('/api/operations/issue')
       .set('Authorization', `Bearer ${adminToken}`)
       .set('Idempotency-Key', randomUUID())
-      .send({ productId, quantity: 1, recipientName: 'Иванов' });
+      .send({ productId, warehouseId, quantity: 1, recipientName: 'Иванов' });
 
     const res = await request(app.getHttpServer())
       .get('/api/dashboard/activity?period=all&limit=20')

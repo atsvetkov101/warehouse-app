@@ -12,9 +12,12 @@ import { Category } from './entities/category';
 import { Operation } from './entities/operation';
 import { Product } from './entities/product';
 import { Role } from './entities/role';
+import { Stock } from './entities/stock';
 import { User } from './entities/user';
+import { Warehouse } from './entities/warehouse';
 import { OperationsModule } from './operations/operations.module';
 import { ProductsModule } from './products/products.module';
+import { WarehousesModule } from './warehouses/warehouses.module';
 
 const DEFAULT_DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/warehouse';
 
@@ -41,7 +44,7 @@ const DEFAULT_DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/wareho
           password: decodeURIComponent(parsed.password),
           database: parsed.pathname.replace(/^\//, ''),
           logging: false,
-          models: [Role, User, Category, Product, Operation],
+          models: [Role, User, Category, Product, Operation, Warehouse, Stock],
           synchronize: false,
           define: { underscored: true },
         };
@@ -51,6 +54,7 @@ const DEFAULT_DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/wareho
     SequelizeModule.forFeature([User]),
     AuthModule,
     CategoriesModule,
+    WarehousesModule,
     ProductsModule,
     OperationsModule,
     DashboardModule,

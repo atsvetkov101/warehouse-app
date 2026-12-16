@@ -400,3 +400,55 @@ staged-файлам backend и frontend и включает исправлени
 складов: отдельный остаток товара на каждом складе, перемещение между складами
 (`transfer`), миграцию данных v1→v2 без потери каталога и журнала и механизм проверки
 миграции. Составлены постановки следующих задач TASK6–TASK9. Готово к реализации кода.
+
+## TASK6 — Бэкенд v2 (несколько складов) (план `plans/TASK6-backend-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK6-backend-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **Сущности**: новые `Warehouse` (`warehouses`) и `Stock` (`stocks`); из `Product`
+      удалены `stockCount`/`initialStock` (добавлена связь `HasMany Stock`); в `Operation`
+      добавлены `warehouseId`, `targetWarehouseId` и связи `warehouse`/`targetWarehouse`.
+      Модели зарегистрированы в `app.module.ts`.
+- [x] **Миграции 006–010** (`backend/src/migrations/`): `006-create-warehouses`,
+      `007-create-stocks` (UNIQUE `(product_id, warehouse_id)`, `CHECK quantity >= 0`),
+      `008-alter-operations-add-warehouse` (FK + `CHECK type IN (…,'transfer')` + `CHECK`
+      transfer ⟺ получатель, источник ≠ получатель), `009-migrate-v1-data-to-v2`
+      (склад `MAIN`, перенос остатков, `warehouse_id` у операций — идемпотентно),
+      `010-finalize-products-and-operations` (`warehouse_id NOT NULL`, удаление
+      `products.stock_count`/`initial_stock`). Реестр `migrations.registry.ts` обновлён.
+- [x] **Модуль `warehouses`**: CRUD (запись — admin), деактивация с защитой
+      `warehouse_not_empty`, `warehouse_taken` (name/code), агрегаты `totalStockUnits`/
+      `productCount`; `GET /warehouses/:warehouseId/stocks` (пагинация, фильтры
+      `name`/`categoryId`/`inStock`).
+- [x] **Products v2**: `POST /products` с `warehouseId` + `initialStock` (BR-9, строка
+      `stocks` в транзакции); карточка `GET /products/:id` — `totalStock`, `stocks[]`
+      (по складам) и `totals` (в т.ч. `transferredOut`/`transferredIn`); список —
+      фильтр `warehouseId`, `stockCount`/`inStock` по складу или суммарно.
+- [x] **Operations v2**: обязательный `warehouseId`; тип `transfer` + `POST /operations/transfer`;
+      транзакция на `stocks` (`INSERT … ON CONFLICT DO NOTHING` + `SELECT … FOR UPDATE`),
+      для `transfer` — блокировка двух строк в детерминированном порядке (защита от дедлока),
+      ±qty атомарно; `409 insufficient_stock`/`warehouse_inactive`/`product_inactive`;
+      журнал с `warehouse`/`targetWarehouse` и фильтром по складу.
+- [x] **Dashboard v2**: `totalWarehouses`, `totalStockUnits` по складам, `outOfStock`,
+      `operationsByType` с `transfer`; фильтр `warehouseId` в `top-issued`/`activity`.
+- [x] **Сидеры v2**: `005-warehouses` (MAIN/RES/SHOP), `006-stocks` (распределённые
+      остатки), переписаны `004-products` (без остатков) и `007-operations`
+      (28 операций, включая 4 `transfer`, транзакционно согласованы с BR-2).
+- [x] **Тесты** (vitest): обновлены `helpers`/`global-setup` (склады, `stocks`),
+      существующие интеграционные тесты; новые `warehouses.test.ts` и `transfer.test.ts`;
+      `stock-consistency` (T1/T2 по парам), `operations-concurrency` (T3 со склада),
+      `operations-idempotency` (T4). Итого: unit 11, integration 49 (T1–T6 покрыты).
+- [x] **Проверка миграции** (вручную, скрипт удалён): v1-БД → v2 — каталог/журнал
+      сохранены, остатки перенесены (`quantity = stock_count`, `initial_quantity =
+      initial_stock`), `warehouse_id` проставлен; повторный запуск идемпотентен.
+- [x] **Команды зелёные**: `pnpm build`, `pnpm lint`, `pnpm typecheck`,
+      `pnpm --filter @warehouse/backend test` (unit + integration), frontend-тесты.
+
+### Итог TASK6
+
+Бэкенд v2 реализован по `specs/v2/`: отдельный остаток товара на каждом складе,
+перемещение между складами (`transfer`), миграция данных v1→v2 при старте
+(идемпотентно, без потери каталога и журнала). «Сложное место» (конкурентная выдача
+со склада, идемпотентность, сходимость остатка по складам, атомарность перемещения)
+покрыто интеграционными тестами T1–T6.
