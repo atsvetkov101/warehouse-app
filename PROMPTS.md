@@ -4,6 +4,32 @@
 
 ---
 
+## 2026-12-16 — Задача: коммит изменений v2 (Docker-теги и compose)
+
+**Промт 1:**
+
+> выполни коммит
+
+Решение: зафиксированы изменения инфраструктуры v2 — образы backend/frontend переведены на тег
+`:v2` в `docker-compose.yml`, локальные образы переименованы в `warehouse-*-v2` в
+`docker-compose.yml.with-build`, добавлен `docker-compose-no-build.yml`, в `specs/v2/PROJECT.md`
+добавлена секция «Docker-образы».
+
+---
+
+## 2026-12-16 — Задача: секция «Docker-образы» в specs/v2/PROJECT.md
+
+**Промт 1:**
+
+> добавь в файл specs\v2\PROJECT.md секцию "Docker-образы" по аналогии с specs\PROJECT.md
+
+Решение: в `specs/v2/PROJECT.md` добавлена секция «Docker-образы» по аналогии с
+`specs/PROJECT.md` — создание образов через `docker-compose.yml.with-build`, пометка тегов
+(`warehouse-backend-v2`/`warehouse-frontend-v2` → `atsvetkov2020/warehouse-*:latest`) и
+публикация на docker.io.
+
+---
+
 ## 2026-12-16 — Задача: TASK9 — документация и инфраструктура v2
 
 **Промт 1:**

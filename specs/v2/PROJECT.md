@@ -107,3 +107,19 @@ erDiagram
 - Задание аналитики: [`tasks/TASK5-analytics-v2.md`](../../tasks/TASK5-analytics-v2.md)
 - Реестр версий: [`docs/versions.md`](../../docs/versions.md)
 - Стиль кода: [`docs/ai/CODINGSTYLE.md`](../../docs/ai/CODINGSTYLE.md)
+
+### Docker-образы
+
+образы были созданы через `docker-compose.yml.with-build`
+
+помечены тегами
+```bash
+docker tag warehouse-backend-v2 atsvetkov2020/warehouse-backend:v2
+docker tag warehouse-frontend-v2 atsvetkov2020/warehouse-frontend:v2
+```
+
+залиты на docker.io
+```bash
+docker push atsvetkov2020/warehouse-backend:v2
+docker push atsvetkov2020/warehouse-frontend:v2
+```
