@@ -1,5 +1,5 @@
 /**
- * Типизированный API-контракт «Склад» — зеркало specs/02-api.md.
+ * Типизированный API-контракт «Склад» — зеркало specs/v2/02-api.md.
  * Единый источник правды для backend (DTO) и frontend (api-клиент).
  */
 
@@ -15,6 +15,7 @@ export const OperationType = {
   Issue: 'issue',
   Return: 'return',
   Restock: 'restock',
+  Transfer: 'transfer',
 } as const;
 export type OperationType = (typeof OperationType)[keyof typeof OperationType];
 
@@ -78,6 +79,42 @@ export type Category = {
 
 export type CategoryInput = { name: string; description?: string };
 
+// --- Warehouses ---
+
+export type Warehouse = {
+  id: string;
+  name: string;
+  code: string;
+  address: string | null;
+  isActive: boolean;
+  totalStockUnits: number;
+  productCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type WarehouseInput = {
+  name: string;
+  code: string;
+  address?: string;
+};
+
+export type WarehouseRef = {
+  id: string;
+  name: string;
+  code: string;
+};
+
+export type WarehouseStockItem = {
+  productId: string;
+  name: string;
+  sku: string | null;
+  unit: string;
+  category: { id: string; name: string };
+  quantity: number;
+  isActive: boolean;
+};
+
 // --- Products ---
 
 export type ProductListItem = {
@@ -92,9 +129,24 @@ export type ProductListItem = {
   updatedAt: string;
 };
 
+export type ProductStock = {
+  warehouse: WarehouseRef;
+  quantity: number;
+  initialQuantity: number;
+};
+
+export type ProductTotals = {
+  issued: number;
+  returned: number;
+  restocked: number;
+  transferredOut: number;
+  transferredIn: number;
+};
+
 export type ProductCard = ProductListItem & {
-  initialStock: number;
-  totals: { issued: number; returned: number; restocked: number };
+  totalStock: number;
+  stocks: ProductStock[];
+  totals: ProductTotals;
 };
 
 export type ProductCreateInput = {
@@ -102,6 +154,7 @@ export type ProductCreateInput = {
   sku?: string;
   categoryId: string;
   unit: string;
+  warehouseId: string;
   initialStock: number;
 };
 
@@ -123,6 +176,10 @@ export type Operation = {
   product?: { id: string; name: string } | undefined;
   userId: string;
   user?: { id: string; displayName: string } | undefined;
+  warehouseId: string;
+  warehouse?: WarehouseRef | undefined;
+  targetWarehouseId: string | null;
+  targetWarehouse: WarehouseRef | null;
   recipientName: string | null;
   quantity: number;
   comment: string | null;
@@ -131,8 +188,17 @@ export type Operation = {
 
 export type OperationInput = {
   productId: string;
+  warehouseId: string;
   quantity: number;
   recipientName?: string;
+  comment?: string;
+};
+
+export type TransferInput = {
+  productId: string;
+  warehouseId: string;
+  targetWarehouseId: string;
+  quantity: number;
   comment?: string;
 };
 
@@ -141,6 +207,7 @@ export type OperationInput = {
 export type DashboardSummary = {
   totalProducts: number;
   activeProducts: number;
+  totalWarehouses: number;
   totalStockUnits: number;
   outOfStock: number;
   operationsByType: Record<OperationType, number>;

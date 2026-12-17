@@ -1,24 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiErrorClass } from '../api/client';
 import { Button } from '../components/button';
 import { Field } from '../components/field';
 import { useCategories } from '../hooks/use-categories';
 import { useCreateProduct, useUpdateProduct } from '../hooks/use-products';
+import { useWarehouseStore } from '../stores/warehouse-store';
 import type {
   ProductCard,
   ProductCreateInput,
   ProductListItem,
   ProductUpdateInput,
 } from '../types/api';
+import { WarehouseSelect } from './warehouse-select';
 
 const productFormSchema = z.object({
   name: z.string().trim().min(1, 'Введите название').max(128, 'Слишком длинное название'),
   sku: z.string().trim().max(64, 'Слишком длинный артикул'),
   categoryId: z.string().min(1, 'Выберите категорию'),
   unit: z.string().trim().min(1, 'Введите единицу').max(16, 'Слишком длинная единица'),
+  warehouseId: z.string(),
   initialStock: z
     .number({ invalid_type_error: 'Введите число' })
     .int('Целое число')
@@ -38,7 +41,7 @@ type ProductFormProps = {
 function mapProductError(error: unknown): string {
   if (error instanceof ApiErrorClass) {
     if (error.body.error === 'sku_taken') return 'Такой артикул уже занят';
-    if (error.body.error === 'not_found') return 'Категория не найдена';
+    if (error.body.error === 'not_found') return 'Категория или склад не найдены';
     return error.body.message;
   }
   return 'Не удалось сохранить товар';
@@ -48,11 +51,15 @@ export function ProductForm({ mode, product, onSuccess, onCancel }: ProductFormP
   const { data: categoriesData, isLoading: categoriesLoading } = useCategories({ pageSize: 100 });
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
+  const activeWarehouseId = useWarehouseStore((state) => state.warehouseId);
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
     register,
+    control,
     handleSubmit,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -61,7 +68,8 @@ export function ProductForm({ mode, product, onSuccess, onCancel }: ProductFormP
       sku: product?.sku ?? '',
       categoryId: product?.category.id ?? '',
       unit: product?.unit ?? 'шт',
-      initialStock: product && 'initialStock' in product ? product.initialStock : 0,
+      warehouseId: mode === 'create' ? (activeWarehouseId ?? '') : '',
+      initialStock: 0,
       isActive: product?.isActive ?? true,
     },
   });
@@ -70,13 +78,19 @@ export function ProductForm({ mode, product, onSuccess, onCancel }: ProductFormP
 
   async function onSubmit(values: ProductFormValues) {
     setFormError(null);
+    clearErrors('warehouseId');
     const sku = values.sku.trim();
+    if (mode === 'create' && values.warehouseId.length === 0) {
+      setError('warehouseId', { message: 'Выберите склад' });
+      return;
+    }
     try {
       if (mode === 'create') {
         const payload: ProductCreateInput = {
           name: values.name.trim(),
           categoryId: values.categoryId,
           unit: values.unit.trim(),
+          warehouseId: values.warehouseId,
           initialStock: values.initialStock,
           ...(sku ? { sku } : {}),
         };
@@ -128,20 +142,35 @@ export function ProductForm({ mode, product, onSuccess, onCancel }: ProductFormP
         <input id="product-unit" className="input" {...register('unit')} />
       </Field>
       {mode === 'create' ? (
-        <Field
-          label="Начальный остаток"
-          htmlFor="product-initial"
-          error={errors.initialStock?.message}
-        >
-          <input
-            id="product-initial"
-            className="input"
-            type="number"
-            min={0}
-            step={1}
-            {...register('initialStock', { valueAsNumber: true })}
-          />
-        </Field>
+        <>
+          <Field label="Склад" htmlFor="product-warehouse" error={errors.warehouseId?.message}>
+            <Controller
+              control={control}
+              name="warehouseId"
+              render={({ field }) => (
+                <WarehouseSelect
+                  id="product-warehouse"
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          </Field>
+          <Field
+            label="Начальный остаток"
+            htmlFor="product-initial"
+            error={errors.initialStock?.message}
+          >
+            <input
+              id="product-initial"
+              className="input"
+              type="number"
+              min={0}
+              step={1}
+              {...register('initialStock', { valueAsNumber: true })}
+            />
+          </Field>
+        </>
       ) : (
         <div className="field">
           <label className="field__label" htmlFor="product-active">

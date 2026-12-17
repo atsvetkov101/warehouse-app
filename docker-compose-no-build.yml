@@ -1,0 +1,45 @@
+# Склад v2 (несколько складов). При запуске над БД v1 backend применяет миграцию
+# данных v1→v2 (миграции 006–010) автоматически при старте — отдельный ручной шаг не нужен.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: warehouse
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # init-скрипты: создают БД warehouse и warehouse_test при первой инициализации
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d warehouse']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - '5432:5432'
+
+  # Образ бэкенда v2. При старте применяет миграции 001–010 и сидеры (идемпотентно);
+  # при публикации обновить тег на atsvetkov2020/warehouse-backend:v2.
+  backend:
+    image: atsvetkov2020/warehouse-backend:latest
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/warehouse
+      JWT_ACCESS_SECRET: change-me-access
+      JWT_REFRESH_SECRET: change-me-refresh
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '3000:3000'
+
+  frontend:
+    image: atsvetkov2020/warehouse-frontend:latest
+    depends_on:
+      - backend
+    ports:
+      - '8080:80'
+
+volumes:
+  pgdata:

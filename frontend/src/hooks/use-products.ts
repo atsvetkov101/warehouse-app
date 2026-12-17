@@ -33,6 +33,8 @@ export function useCreateProduct() {
     mutationFn: (input: ProductCreateInput) => productsApi.create(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouses'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouse-stocks'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -57,6 +59,8 @@ export function useDeleteProduct() {
     onSuccess: (_result, id) => {
       void queryClient.invalidateQueries({ queryKey: ['products'] });
       void queryClient.invalidateQueries({ queryKey: ['product', id] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouses'] });
+      void queryClient.invalidateQueries({ queryKey: ['warehouse-stocks'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

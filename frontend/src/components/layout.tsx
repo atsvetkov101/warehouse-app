@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
+import { WarehouseSelect } from '../features/warehouse-select';
 import { useAuthStore } from '../stores/auth-store';
+import { useWarehouseStore } from '../stores/warehouse-store';
 import { Button } from './button';
 
 function navClass({ isActive }: { isActive: boolean }): string {
@@ -9,6 +11,8 @@ function navClass({ isActive }: { isActive: boolean }): string {
 export function Layout() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const warehouseId = useWarehouseStore((state) => state.warehouseId);
+  const setWarehouseId = useWarehouseStore((state) => state.setWarehouseId);
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
 
@@ -32,14 +36,28 @@ export function Layout() {
             Дашборд
           </NavLink>
           {isAdmin ? (
-            <NavLink to="/categories" className={navClass}>
-              Категории
-            </NavLink>
+            <>
+              <NavLink to="/warehouses" className={navClass}>
+                Склады
+              </NavLink>
+              <NavLink to="/categories" className={navClass}>
+                Категории
+              </NavLink>
+            </>
           ) : null}
         </nav>
       </aside>
       <div className="content">
         <header className="topbar">
+          <div className="topbar__warehouse">
+            <span className="topbar__warehouse-label">Склад:</span>
+            <WarehouseSelect
+              id="global-warehouse"
+              includeAll
+              value={warehouseId ?? ''}
+              onChange={(value) => setWarehouseId(value === '' ? null : value)}
+            />
+          </div>
           <span className="topbar__user">
             {user?.displayName} · {isAdmin ? 'администратор' : 'сотрудник'}
           </span>

@@ -5,6 +5,9 @@ export class CreateOperationDto {
   @IsUUID()
   productId!: string;
 
+  @IsUUID()
+  warehouseId!: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(1)

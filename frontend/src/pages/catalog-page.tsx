@@ -13,6 +13,7 @@ import { ProductForm } from '../features/product-form';
 import { useCategories } from '../hooks/use-categories';
 import { useDeleteProduct, useProducts } from '../hooks/use-products';
 import { useAuthStore } from '../stores/auth-store';
+import { useWarehouseStore } from '../stores/warehouse-store';
 import type { ProductListItem } from '../types/api';
 
 const PAGE_SIZE = 20;
@@ -22,6 +23,7 @@ export function CatalogPage() {
   const toast = useToast();
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role === 'admin';
+  const warehouseId = useWarehouseStore((state) => state.warehouseId);
 
   const [nameDraft, setNameDraft] = useState('');
   const [name, setName] = useState('');
@@ -39,6 +41,7 @@ export function CatalogPage() {
     pageSize: PAGE_SIZE,
     ...(name ? { name } : {}),
     ...(categoryId ? { categoryId } : {}),
+    ...(warehouseId ? { warehouseId } : {}),
     ...(inStock ? { inStock: inStock === 'true' } : {}),
   };
 

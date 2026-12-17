@@ -1,12 +1,10 @@
 import { IsIn, IsISO8601, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../common/pagination/pagination-query.dto';
-import { OperationType } from '../operation-type';
-
-const TYPES = ['issue', 'return', 'restock'] as const;
+import { OPERATION_TYPES, OperationType } from '../operation-type';
 
 export class ListOperationsQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsIn(TYPES)
+  @IsIn(OPERATION_TYPES)
   type?: OperationType;
 
   @IsOptional()
@@ -16,6 +14,14 @@ export class ListOperationsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   userId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  targetWarehouseId?: string;
 
   @IsOptional()
   @IsISO8601()

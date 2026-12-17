@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op, WhereOptions, col, fn } from 'sequelize';
+import { Op, QueryTypes, WhereOptions, col, fn } from 'sequelize';
 import { OperationDto, toOperationDto } from '../operations/operation.mapper';
 import { OperationType } from '../operations/operation-type';
 import { Operation } from '../entities/operation';
 import { Product } from '../entities/product';
+import { Stock } from '../entities/stock';
 import { User } from '../entities/user';
+import { Warehouse } from '../entities/warehouse';
 import { ActivityQueryDto } from './dto/activity-query.dto';
 import { TopIssuedQueryDto } from './dto/top-issued-query.dto';
 import { DashboardPeriod, periodToFrom } from './period';
@@ -13,6 +15,7 @@ import { DashboardPeriod, periodToFrom } from './period';
 export type DashboardSummary = {
   totalProducts: number;
   activeProducts: number;
+  totalWarehouses: number;
   totalStockUnits: number;
   outOfStock: number;
   operationsByType: Record<OperationType, number>;
@@ -28,30 +31,55 @@ export type TopIssuedItem = {
 
 const PRODUCT_INCLUDE = { model: Product, attributes: ['id', 'name'] };
 const USER_INCLUDE = { model: User, attributes: ['id', 'displayName'] };
+const WAREHOUSE_INCLUDE = {
+  model: Warehouse,
+  as: 'warehouse',
+  attributes: ['id', 'name', 'code'],
+};
+const TARGET_WAREHOUSE_INCLUDE = {
+  model: Warehouse,
+  as: 'targetWarehouse',
+  attributes: ['id', 'name', 'code'],
+};
 
 @Injectable()
 export class DashboardService {
   constructor(
     @InjectModel(Product) private readonly productModel: typeof Product,
     @InjectModel(Operation) private readonly operationModel: typeof Operation,
+    @InjectModel(Warehouse) private readonly warehouseModel: typeof Warehouse,
+    @InjectModel(Stock) private readonly stockModel: typeof Stock,
   ) {}
 
   async summary(): Promise<DashboardSummary> {
-    const [totalProducts, activeProducts, outOfStock, totalStockUnits, typeRows, lastUpdatedAt] =
-      await Promise.all([
-        this.productModel.count(),
-        this.productModel.count({ where: { isActive: true } }),
-        this.productModel.count({ where: { stockCount: 0, isActive: true } }),
-        this.productModel.sum('stockCount'),
-        this.operationModel.findAll({
-          attributes: ['type', [fn('COUNT', col('id')), 'count']],
-          group: ['type'],
-          raw: true,
-        }),
-        this.resolveLastUpdatedAt(),
-      ]);
+    const [
+      totalProducts,
+      activeProducts,
+      totalWarehouses,
+      totalStockUnits,
+      outOfStock,
+      typeRows,
+      lastUpdatedAt,
+    ] = await Promise.all([
+      this.productModel.count(),
+      this.productModel.count({ where: { isActive: true } }),
+      this.warehouseModel.count({ where: { isActive: true } }),
+      this.stockModel.sum('quantity'),
+      this.countOutOfStock(),
+      this.operationModel.findAll({
+        attributes: ['type', [fn('COUNT', col('id')), 'count']],
+        group: ['type'],
+        raw: true,
+      }),
+      this.resolveLastUpdatedAt(),
+    ]);
 
-    const operationsByType: Record<OperationType, number> = { issue: 0, return: 0, restock: 0 };
+    const operationsByType: Record<OperationType, number> = {
+      issue: 0,
+      return: 0,
+      restock: 0,
+      transfer: 0,
+    };
     for (const row of typeRows as unknown as Array<{ type: OperationType; count: string }>) {
       operationsByType[row.type] = Number(row.count);
     }
@@ -59,6 +87,7 @@ export class DashboardService {
     return {
       totalProducts,
       activeProducts,
+      totalWarehouses,
       totalStockUnits: totalStockUnits ?? 0,
       outOfStock,
       operationsByType,
@@ -67,7 +96,7 @@ export class DashboardService {
   }
 
   async topIssued(query: TopIssuedQueryDto): Promise<{ items: TopIssuedItem[] }> {
-    const where = this.periodWhere(query.period);
+    const where = this.buildPeriodWhere(query.period, query.warehouseId);
     const rows = await this.operationModel.findAll({
       attributes: ['productId', 'type', [fn('SUM', col('quantity')), 'total']],
       where,
@@ -106,21 +135,40 @@ export class DashboardService {
 
   async activity(query: ActivityQueryDto): Promise<{ items: OperationDto[] }> {
     const rows = await this.operationModel.findAll({
-      where: this.periodWhere(query.period),
+      where: this.buildPeriodWhere(query.period, query.warehouseId),
       order: [['createdAt', 'DESC']],
       limit: query.limit,
-      include: [PRODUCT_INCLUDE, USER_INCLUDE],
+      include: [PRODUCT_INCLUDE, USER_INCLUDE, WAREHOUSE_INCLUDE, TARGET_WAREHOUSE_INCLUDE],
     });
     return { items: rows.map((row) => toOperationDto(row)) };
   }
 
-  private periodWhere(period: DashboardPeriod): WhereOptions {
+  private buildPeriodWhere(period: DashboardPeriod, warehouseId?: string): WhereOptions {
     const from = periodToFrom(period);
-    const where: WhereOptions = {};
-    if (from) {
-      where['createdAt'] = { [Op.gte]: from };
+    if (from && warehouseId) {
+      return { createdAt: { [Op.gte]: from }, warehouseId };
     }
-    return where;
+    if (from) {
+      return { createdAt: { [Op.gte]: from } };
+    }
+    if (warehouseId) {
+      return { warehouseId };
+    }
+    return {};
+  }
+
+  private async countOutOfStock(): Promise<number> {
+    const sequelize = this.productModel.sequelize;
+    if (!sequelize) {
+      throw new Error('Sequelize instance not available');
+    }
+    const rows = await sequelize.query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM "products" p
+       WHERE p."is_active" = true
+         AND NOT EXISTS (SELECT 1 FROM "stocks" s WHERE s."product_id" = p."id" AND s."quantity" > 0)`,
+      { type: QueryTypes.SELECT },
+    );
+    return Number(rows[0]?.count ?? 0);
   }
 
   private async productNames(ids: string[]): Promise<Map<string, string>> {
@@ -140,13 +188,16 @@ export class DashboardService {
   }
 
   private async resolveLastUpdatedAt(): Promise<string> {
-    const [lastProduct, lastOperation] = await Promise.all([
+    const [lastProduct, lastOperation, lastStock] = await Promise.all([
       this.productModel.max('updatedAt'),
       this.operationModel.max('createdAt'),
+      this.stockModel.max('updatedAt'),
     ]);
-    const candidates = [this.toDate(lastProduct), this.toDate(lastOperation)].filter(
-      (value): value is Date => value !== null,
-    );
+    const candidates = [
+      this.toDate(lastProduct),
+      this.toDate(lastOperation),
+      this.toDate(lastStock),
+    ].filter((value): value is Date => value !== null);
     if (candidates.length === 0) {
       return new Date().toISOString();
     }

@@ -3,6 +3,7 @@ import {
   Column,
   CreatedAt,
   ForeignKey,
+  HasMany,
   Model,
   PrimaryKey,
   Table,
@@ -11,6 +12,7 @@ import {
 } from 'sequelize-typescript';
 import { DataTypes } from 'sequelize';
 import { Category } from './category';
+import { Stock } from './stock';
 
 @Table({
   tableName: 'products',
@@ -39,11 +41,8 @@ export class Product extends Model {
   @Column({ type: DataTypes.STRING(16), allowNull: false })
   declare unit: string;
 
-  @Column({ type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 })
-  declare stockCount: number;
-
-  @Column({ type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 })
-  declare initialStock: number;
+  @HasMany(() => Stock)
+  declare stocks?: Stock[];
 
   @Column({ type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true })
   declare isActive: boolean;

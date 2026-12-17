@@ -6,9 +6,11 @@ import { DataTable, type Column } from '../components/data-table';
 import { Pagination } from '../components/pagination';
 import { OperationForm } from '../features/operation-form';
 import { useProduct, useProductOperations } from '../hooks/use-products';
+import { useWarehouses } from '../hooks/use-warehouses';
 import { useAuthStore } from '../stores/auth-store';
+import { useWarehouseStore } from '../stores/warehouse-store';
 import { OperationType } from '../types/api';
-import type { Operation } from '../types/api';
+import type { Operation, ProductStock } from '../types/api';
 
 const PAGE_SIZE = 20;
 
@@ -16,6 +18,7 @@ const TYPE_LABELS: Record<OperationType, string> = {
   [OperationType.Issue]: 'Выдача',
   [OperationType.Return]: 'Возврат',
   [OperationType.Restock]: 'Дозагрузка',
+  [OperationType.Transfer]: 'Перемещение',
 };
 
 function formatDateTime(value: string): string {
@@ -27,16 +30,19 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role === 'admin';
+  const activeWarehouseId = useWarehouseStore((state) => state.warehouseId);
 
   const [operationKind, setOperationKind] = useState<OperationType | null>(null);
   const [journalType, setJournalType] = useState<'' | OperationType>('');
   const [journalPage, setJournalPage] = useState(1);
 
   const productQuery = useProduct(id);
+  const warehousesQuery = useWarehouses({ pageSize: 100, isActive: true });
   const journalQuery = useProductOperations(id, {
     page: journalPage,
     pageSize: PAGE_SIZE,
     ...(journalType ? { type: journalType } : {}),
+    ...(activeWarehouseId ? { warehouseId: activeWarehouseId } : {}),
   });
 
   if (productQuery.isLoading) return <div className="loading">Загрузка…</div>;
@@ -45,9 +51,33 @@ export function ProductDetailPage() {
   }
 
   const product = productQuery.data;
-  const canIssue = product.isActive && product.stockCount > 0;
+  const activeWarehouses = warehousesQuery.data?.items ?? [];
+  const selectedStock = activeWarehouseId
+    ? (product.stocks.find((stock) => stock.warehouse.id === activeWarehouseId)?.quantity ?? 0)
+    : product.totalStock;
+  const canIssue = product.isActive && selectedStock > 0;
   const canReturn = product.isActive;
   const canRestock = isAdmin && product.isActive;
+  const canTransfer = product.isActive && activeWarehouses.length >= 2;
+
+  const stockColumns: Column<ProductStock>[] = [
+    {
+      key: 'warehouse',
+      header: 'Склад',
+      render: (row) => `${row.warehouse.name} (${row.warehouse.code})`,
+    },
+    { key: 'quantity', header: 'Остаток', align: 'right', render: (row) => row.quantity },
+    ...(isAdmin
+      ? [
+          {
+            key: 'initialQuantity',
+            header: 'Начальный',
+            align: 'right' as const,
+            render: (row: ProductStock) => row.initialQuantity,
+          },
+        ]
+      : []),
+  ];
 
   const journalColumns: Column<Operation>[] = [
     { key: 'date', header: 'Дата', render: (row) => formatDateTime(row.createdAt) },
@@ -58,6 +88,13 @@ export function ProductDetailPage() {
     },
     { key: 'quantity', header: 'Кол-во', align: 'right', render: (row) => row.quantity },
     { key: 'user', header: 'Кто', render: (row) => row.user?.displayName ?? '—' },
+    { key: 'warehouse', header: 'Склад', render: (row) => row.warehouse?.name ?? '—' },
+    {
+      key: 'targetWarehouse',
+      header: 'Получатель (склад)',
+      render: (row) =>
+        row.type === OperationType.Transfer ? (row.targetWarehouse?.name ?? '—') : '—',
+    },
     { key: 'recipient', header: 'Получатель', render: (row) => row.recipientName ?? '—' },
     { key: 'comment', header: 'Комментарий', render: (row) => row.comment ?? '—' },
   ];
@@ -88,15 +125,11 @@ export function ProductDetailPage() {
 
       <div className="detail-grid">
         <div className="stat">
-          <div className="stat__label">Остаток</div>
-          <div className="stat__value stat__value--big">{product.stockCount}</div>
+          <div className="stat__label">Суммарный остаток</div>
+          <div className="stat__value stat__value--big">{product.totalStock}</div>
         </div>
         {isAdmin ? (
           <>
-            <div className="stat">
-              <div className="stat__label">Начальный остаток</div>
-              <div className="stat__value">{product.initialStock}</div>
-            </div>
             <div className="stat">
               <div className="stat__label">Выдано</div>
               <div className="stat__value">{product.totals.issued}</div>
@@ -109,11 +142,27 @@ export function ProductDetailPage() {
               <div className="stat__label">Дозагружено</div>
               <div className="stat__value">{product.totals.restocked}</div>
             </div>
+            <div className="stat">
+              <div className="stat__label">Перемещено (из)</div>
+              <div className="stat__value">{product.totals.transferredOut}</div>
+            </div>
+            <div className="stat">
+              <div className="stat__label">Перемещено (в)</div>
+              <div className="stat__value">{product.totals.transferredIn}</div>
+            </div>
           </>
         ) : null}
       </div>
 
-      <div className="row" style={{ marginBottom: 24 }}>
+      <h2 className="section-title">Остатки по складам</h2>
+      <DataTable
+        columns={stockColumns}
+        rows={product.stocks}
+        rowKey={(row) => row.warehouse.id}
+        emptyText="Остатков нет"
+      />
+
+      <div className="row" style={{ margin: '24px 0' }}>
         <Button
           variant="primary"
           disabled={!canIssue}
@@ -123,6 +172,9 @@ export function ProductDetailPage() {
         </Button>
         <Button disabled={!canReturn} onClick={() => setOperationKind(OperationType.Return)}>
           Вернуть
+        </Button>
+        <Button disabled={!canTransfer} onClick={() => setOperationKind(OperationType.Transfer)}>
+          Переместить
         </Button>
         {isAdmin ? (
           <Button disabled={!canRestock} onClick={() => setOperationKind(OperationType.Restock)}>
@@ -149,6 +201,7 @@ export function ProductDetailPage() {
             <option value={OperationType.Issue}>Выдача</option>
             <option value={OperationType.Return}>Возврат</option>
             <option value={OperationType.Restock}>Дозагрузка</option>
+            <option value={OperationType.Transfer}>Перемещение</option>
           </select>
         </div>
       </div>
@@ -177,6 +230,7 @@ export function ProductDetailPage() {
           kind={operationKind}
           productId={product.id}
           productName={product.name}
+          defaultWarehouseId={activeWarehouseId}
           onClose={() => setOperationKind(null)}
         />
       ) : null}

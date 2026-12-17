@@ -5,6 +5,7 @@ import { DataTable, type Column } from '../components/data-table';
 import { Pagination } from '../components/pagination';
 import { useOperations } from '../hooks/use-operations';
 import { useProducts } from '../hooks/use-products';
+import { useWarehouseStore } from '../stores/warehouse-store';
 import { OperationType } from '../types/api';
 import type { Operation } from '../types/api';
 
@@ -14,6 +15,7 @@ const TYPE_LABELS: Record<OperationType, string> = {
   [OperationType.Issue]: 'Выдача',
   [OperationType.Return]: 'Возврат',
   [OperationType.Restock]: 'Дозагрузка',
+  [OperationType.Transfer]: 'Перемещение',
 };
 
 function formatDateTime(value: string): string {
@@ -32,6 +34,7 @@ export function OperationsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
+  const warehouseId = useWarehouseStore((state) => state.warehouseId);
 
   const productsQuery = useProducts({ pageSize: 100 });
 
@@ -43,6 +46,7 @@ export function OperationsPage() {
     pageSize: PAGE_SIZE,
     ...(type ? { type } : {}),
     ...(productId ? { productId } : {}),
+    ...(warehouseId ? { warehouseId } : {}),
     ...(fromIso ? { from: fromIso } : {}),
     ...(toIsoValue ? { to: toIsoValue } : {}),
   };
@@ -66,6 +70,13 @@ export function OperationsPage() {
     },
     { key: 'quantity', header: 'Кол-во', align: 'right', render: (row) => row.quantity },
     { key: 'user', header: 'Пользователь', render: (row) => row.user?.displayName ?? '—' },
+    { key: 'warehouse', header: 'Склад', render: (row) => row.warehouse?.name ?? '—' },
+    {
+      key: 'targetWarehouse',
+      header: 'Склад-получатель',
+      render: (row) =>
+        row.type === OperationType.Transfer ? (row.targetWarehouse?.name ?? '—') : '—',
+    },
     { key: 'recipient', header: 'Получатель', render: (row) => row.recipientName ?? '—' },
   ];
 
@@ -94,6 +105,7 @@ export function OperationsPage() {
             <option value={OperationType.Issue}>Выдача</option>
             <option value={OperationType.Return}>Возврат</option>
             <option value={OperationType.Restock}>Дозагрузка</option>
+            <option value={OperationType.Transfer}>Перемещение</option>
           </select>
         </div>
 

@@ -369,3 +369,193 @@ staged-файлам backend и frontend и включает исправлени
 Существующие документы явно помечены как **v1**, появилась единая точка входа —
 `docs/versions.md`; под **v2** создана отдельная папка `specs/v2/`. Перенос каталогов не
 выполнялся, поэтому ссылки на `specs/*` не сломаны (вариант «in-place»).
+
+## TASK5 — Аналитическая проработка версии v2 (спецификация в `specs/v2/`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK5-analytics-v2-plan.md`.
+- [x] `specs/v2/PROJECT.md` — обзор v2, отличия от v1, состав, «сложное место», демо-данные.
+- [x] `specs/v2/01-domain.md` — сущность Warehouse, остаток по складу (Stock),
+      правила BR-1…BR-9, инварианты (БД + приложение), проверки C1–C19 и T1–T7,
+      модель `transfer`, жизненный цикл остатка по складам.
+- [x] `specs/v2/02-api.md` — контракты: warehouses (CRUD), остатки по складам,
+      operations (issue/return/restock/transfer + Idempotency-Key), журнал, dashboard,
+      матрица ролей, коды ошибок.
+- [x] `specs/v2/03-frontend.md` — выбор склада, остатки по складам, форма перемещения,
+      UX идемпотентности, тестирование.
+- [x] `specs/v2/04-database.md` — схема v2 (`warehouses`, `stocks`, `operations`+`warehouse`),
+      транзакция перемещения, миграция v1→v2, механизм проверки миграции, сидеры.
+- [x] `specs/v2/05-nfr.md` — миграция при запуске, механизм проверки данных, тесты T1–T7,
+      CI, безопасность, DoD.
+- [x] Обновлён `specs/v2/README.md` — статус и ссылки на наполненные файлы.
+- [x] Созданы постановки задач: `tasks/TASK6-backend-v2.md`, `TASK7-frontend-v2.md`,
+      `TASK8-migration-verify-v2.md`, `TASK9-docs-docker-v2.md`.
+- [x] Обновлён `docs/versions.md` — состав спецификации v2, постановки задач, статус.
+- [x] Промты зафиксированы в `PROMPTS.md`.
+
+### Итог TASK5
+
+Спецификация v2 (`specs/v2/`, 6 файлов + оглавление) описывает поддержку нескольких
+складов: отдельный остаток товара на каждом складе, перемещение между складами
+(`transfer`), миграцию данных v1→v2 без потери каталога и журнала и механизм проверки
+миграции. Составлены постановки следующих задач TASK6–TASK9. Готово к реализации кода.
+
+## TASK6 — Бэкенд v2 (несколько складов) (план `plans/TASK6-backend-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK6-backend-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **Сущности**: новые `Warehouse` (`warehouses`) и `Stock` (`stocks`); из `Product`
+      удалены `stockCount`/`initialStock` (добавлена связь `HasMany Stock`); в `Operation`
+      добавлены `warehouseId`, `targetWarehouseId` и связи `warehouse`/`targetWarehouse`.
+      Модели зарегистрированы в `app.module.ts`.
+- [x] **Миграции 006–010** (`backend/src/migrations/`): `006-create-warehouses`,
+      `007-create-stocks` (UNIQUE `(product_id, warehouse_id)`, `CHECK quantity >= 0`),
+      `008-alter-operations-add-warehouse` (FK + `CHECK type IN (…,'transfer')` + `CHECK`
+      transfer ⟺ получатель, источник ≠ получатель), `009-migrate-v1-data-to-v2`
+      (склад `MAIN`, перенос остатков, `warehouse_id` у операций — идемпотентно),
+      `010-finalize-products-and-operations` (`warehouse_id NOT NULL`, удаление
+      `products.stock_count`/`initial_stock`). Реестр `migrations.registry.ts` обновлён.
+- [x] **Модуль `warehouses`**: CRUD (запись — admin), деактивация с защитой
+      `warehouse_not_empty`, `warehouse_taken` (name/code), агрегаты `totalStockUnits`/
+      `productCount`; `GET /warehouses/:warehouseId/stocks` (пагинация, фильтры
+      `name`/`categoryId`/`inStock`).
+- [x] **Products v2**: `POST /products` с `warehouseId` + `initialStock` (BR-9, строка
+      `stocks` в транзакции); карточка `GET /products/:id` — `totalStock`, `stocks[]`
+      (по складам) и `totals` (в т.ч. `transferredOut`/`transferredIn`); список —
+      фильтр `warehouseId`, `stockCount`/`inStock` по складу или суммарно.
+- [x] **Operations v2**: обязательный `warehouseId`; тип `transfer` + `POST /operations/transfer`;
+      транзакция на `stocks` (`INSERT … ON CONFLICT DO NOTHING` + `SELECT … FOR UPDATE`),
+      для `transfer` — блокировка двух строк в детерминированном порядке (защита от дедлока),
+      ±qty атомарно; `409 insufficient_stock`/`warehouse_inactive`/`product_inactive`;
+      журнал с `warehouse`/`targetWarehouse` и фильтром по складу.
+- [x] **Dashboard v2**: `totalWarehouses`, `totalStockUnits` по складам, `outOfStock`,
+      `operationsByType` с `transfer`; фильтр `warehouseId` в `top-issued`/`activity`.
+- [x] **Сидеры v2**: `005-warehouses` (MAIN/RES/SHOP), `006-stocks` (распределённые
+      остатки), переписаны `004-products` (без остатков) и `007-operations`
+      (28 операций, включая 4 `transfer`, транзакционно согласованы с BR-2).
+- [x] **Тесты** (vitest): обновлены `helpers`/`global-setup` (склады, `stocks`),
+      существующие интеграционные тесты; новые `warehouses.test.ts` и `transfer.test.ts`;
+      `stock-consistency` (T1/T2 по парам), `operations-concurrency` (T3 со склада),
+      `operations-idempotency` (T4). Итого: unit 11, integration 49 (T1–T6 покрыты).
+- [x] **Проверка миграции** (вручную, скрипт удалён): v1-БД → v2 — каталог/журнал
+      сохранены, остатки перенесены (`quantity = stock_count`, `initial_quantity =
+      initial_stock`), `warehouse_id` проставлен; повторный запуск идемпотентен.
+- [x] **Команды зелёные**: `pnpm build`, `pnpm lint`, `pnpm typecheck`,
+      `pnpm --filter @warehouse/backend test` (unit + integration), frontend-тесты.
+
+### Итог TASK6
+
+Бэкенд v2 реализован по `specs/v2/`: отдельный остаток товара на каждом складе,
+перемещение между складами (`transfer`), миграция данных v1→v2 при старте
+(идемпотентно, без потери каталога и журнала). «Сложное место» (конкурентная выдача
+со склада, идемпотентность, сходимость остатка по складам, атомарность перемещения)
+покрыто интеграционными тестами T1–T6.
+
+## TASK7 — Фронтенд v2 (несколько складов) (план `plans/TASK7-frontend-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK7-frontend-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **Типы и схемы**: `types/api.ts` — `Warehouse`, `WarehouseInput`, `WarehouseStockItem`,
+      `ProductStock`, `ProductTotals` (+transfer), `OperationType.transfer`, `OperationInput.warehouseId`,
+      `TransferInput`, `ProductCard.totalStock/stocks`, `DashboardSummary.totalWarehouses`;
+      `types/api.schemas.ts` — Zod-схемы складов/остатков и расширенные схемы карточки/операции/дашборда.
+- [x] **API-слой**: `api/endpoints.ts` — `warehousesApi` (list/create/update/remove/stocks),
+      `operationsApi.transfer`, `warehouseId` в products/operations/dashboard; создание/обновление
+      товара возвращает карточку (`productCardSchema`).
+- [x] **Состояние и хуки**: Zustand-стор активного склада (`warehouse-store`, persist); `query-keys`
+      (+склады/остатки, дашборд с `warehouseId`); `use-warehouses` (CRUD + остатки склада);
+      инвалидация складов/остатков в `use-products`/`use-operations`; `useTransfer`.
+- [x] **Компоненты**: `features/warehouse-select.tsx` (переиспользуемый controlled-селект,
+      опция «Все склады», исключение источника), `features/warehouse-form.tsx` (admin, `warehouse_taken`);
+      `components/layout.tsx` — пункт «Склады» и глобальный селектор в шапке; вариант бейджа `transfer`.
+- [x] **Формы**: `operation-form.tsx` — селектор склада + режим `transfer` (источник/получатель,
+      кнопка недоступна без получателя), идемпотентность и защита от двойного клика сохранены;
+      `product-form.tsx` — `warehouseId` + `initialStock` при создании.
+- [x] **Страницы**: `warehouses-page.tsx` (admin, `/warehouses`, CRUD + `warehouse_not_empty`),
+      каталог (фильтр по активному складу), карточка товара (остатки по складам, суммарный
+      остаток, кнопка «Переместить», журнал со складом/получателем), глобальный журнал
+      (склад/склад-получатель, фильтр по складу), дашборд (склады, `transfer`, фильтр по складу).
+- [x] **Роутинг**: маршрут `/warehouses` под `RoleRoute role="admin"` в `App.tsx`.
+- [x] **Тесты** (vitest + RTL): форма операции (двойной клик → один запрос), форма перемещения
+      (получатель ≠ источник, кнопка недоступна без получателя), карточка товара (остатки по
+      складам и кнопки по роли), активный склад (`warehouse-store`). Итого frontend: 6 файлов, 15 тестов.
+- [x] **Команды зелёные**: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`,
+      `pnpm test:unit` (backend unit 11 + frontend 15).
+
+### Итог TASK7
+
+Фронтенд v2 реализован по `specs/v2/03-frontend.md`: глобальный выбор склада, остатки по
+складам в карточке товара, форма перемещения, страница управления складами (admin),
+разрез по складу в каталоге/журнале/дашборде. UX «сложного места» (идемпотентность,
+защита от двойного клика, показ `details.available/requested`) сохранён и покрыт тестами.
+
+## TASK8 — Проверка миграции v1→v2 (план `plans/TASK8-migration-verify-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK8-migration-verify-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **Раннер миграций**: `run-migrations.ts` — параметр `{ upTo }` (применить миграции до
+      указанной включительно) для воспроизведения схемы v1; вспомогательная `selectMigrations`.
+- [x] **Модуль проверки миграции** `backend/src/database/migration-verify.ts`: `captureV1Snapshot`
+      (снапшот агрегатов v1), `captureV2State` (агрегаты v2), чистая `verifyMigration`
+      (сверка инвариантов), `assertMigrationValid` (бросает при расхождении),
+      `serializeSnapshot`/`parseSnapshot` (снапшот как JSON-артефакт).
+- [x] **Инварианты сверки** (спец `specs/v2/05-nfr.md`): количество `products`/`categories`/
+      `operations` до = после; множество `operations.idempotency_key` до = после;
+      `Σ stocks.quantity` по товару (v2) = `products.stock_count` (v1);
+      `stocks.initial_quantity` склада `MAIN` = `products.initial_stock` (v1);
+      все `operations.warehouse_id IS NOT NULL` и указывают на склад по умолчанию.
+- [x] **Unit-тесты** `migration-verify.spec.ts` (13 тестов): согласованные данные, каждое
+      расхождение (счётчики, ключи, остаток, начальный остаток, операции без склада,
+      операции не на складе по умолчанию, отсутствие склада по умолчанию), `assertMigrationValid`,
+      сериализация снапшота.
+- [x] **Интеграционный тест** `backend/test/migration-verify.test.ts` (T7): в отдельной временной
+      БД `warehouse_migration_test` применяются миграции v1 (`001`–`005`), заливаются демо-данные,
+      снимается снапшот, применяются миграции v2 (`006`–`010`, авто-миграция данных), выполняется
+      сверка; проверены идемпотентность повторного запуска и два негативных кейса (искусственная
+      порча `stocks.quantity`/`stocks.initial_quantity` → проверка падает).
+- [x] **Команда**: `pnpm migration:verify` (root + backend `package.json`) — запуск механизма
+      одной командой, ненулевой код при расхождении (пригодно для CI).
+- [x] **Документация**: README — раздел «Проверка миграции v1→v2» (сценарий, инварианты,
+      ручной docker-сценарий) и строка в таблице команд.
+- [x] **Команды зелёные**: `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`
+      (unit + integration backend + frontend).
+
+### Итог TASK8
+
+Реализован механизм проверки миграции данных v1→v2: воспроизводимый сценарий
+v1 → снапшот → v2 (авто-миграция) → сверка агрегатов, запускаемый одной командой
+`pnpm migration:verify`. Расхождения ловятся (в т.ч. негативными кейсами), README описывает
+как проверить миграцию.
+
+## TASK9 — Документация и инфраструктура v2 (план `plans/TASK9-docs-docker-v2-plan.md`)
+
+### Завершено
+
+- [x] Создан план `plans/TASK9-docs-docker-v2-plan.md`; промт зафиксирован в `PROMPTS.md`.
+- [x] **README.md** — маркер версии v2; актуализирован раздел «Спецификация» (v2 — текущая,
+      v1 — базовая); функциональность со складами/остатками/перемещением; «сложное место»
+      расширено (transfer, миграция); демо-данные со складами (MAIN/RES/SHOP); новый раздел
+      «Как проверить «сложное место»»; актуальная структура проекта (entities, миграции
+      001–010, модуль `warehouses`, `warehouse-store`, страницы).
+- [x] **ARCHITECTURE.md** — маркер v2; акторы (склады, transfer); модуль `warehouses` в
+      таблице; сущности `Warehouse`/`Stock`, миграции `001–010`; модель данных v2 (ER + таблица,
+      остаток по складу, типы операций); потоки: операция на складе, **перемещение (transfer)**,
+      **миграция v1→v2**; обновлены решения/компромиссы и ссылки (specs/v2).
+- [x] **docs/versions.md** — v2 в статусе «✅ релиз», git-тег `v2`, состав спецификации и кода.
+- [x] **Маркеры версий согласованы**: `specs/v2/*` (статус → «✅ релиз v2»),
+      `specs/README.md` и `specs/PROJECT.md` («Преемник v2» без «в разработке»).
+- [x] **docker-compose** (`docker-compose.yml`, `docker-compose.yml.with-build`) — комментарии
+      о v2 и автоматической миграции v1→v2 при старте backend; пометка про теги образов.
+- [x] Проверены перекрёстные ссылки `specs/v2/*` ↔ `tasks/*` ↔ `docs/versions.md`;
+      `pnpm format:check` — зелёный.
+
+### Итог TASK9
+
+Документация и инфраструктура приведены к версии v2: README и ARCHITECTURE описывают
+несколько складов, перемещение и миграцию v1→v2; `docs/versions.md` фиксирует релиз v2
+с тегом `v2`; статусные маркеры согласованы по всем документам; `docker compose up`
+поднимает v2 с автоматической миграцией при старте.

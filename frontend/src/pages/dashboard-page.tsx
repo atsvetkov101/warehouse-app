@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Badge } from '../components/badge';
 import { DataTable, type Column } from '../components/data-table';
 import { useActivity, useDashboardSummary, useTopIssued } from '../hooks/use-dashboard';
+import { useWarehouseStore } from '../stores/warehouse-store';
 import { OperationType } from '../types/api';
 import type { DashboardPeriod, Operation, TopIssuedItem } from '../types/api';
 
@@ -16,6 +17,7 @@ const TYPE_LABELS: Record<OperationType, string> = {
   [OperationType.Issue]: 'Выдача',
   [OperationType.Return]: 'Возврат',
   [OperationType.Restock]: 'Дозагрузка',
+  [OperationType.Transfer]: 'Перемещение',
 };
 
 function formatDateTime(value: string): string {
@@ -25,10 +27,11 @@ function formatDateTime(value: string): string {
 export function DashboardPage() {
   const [topPeriod, setTopPeriod] = useState<DashboardPeriod>('7d');
   const [activityPeriod, setActivityPeriod] = useState<DashboardPeriod>('7d');
+  const warehouseId = useWarehouseStore((state) => state.warehouseId);
 
   const summaryQuery = useDashboardSummary();
-  const topQuery = useTopIssued(topPeriod);
-  const activityQuery = useActivity(activityPeriod);
+  const topQuery = useTopIssued(topPeriod, warehouseId ?? undefined);
+  const activityQuery = useActivity(activityPeriod, warehouseId ?? undefined);
 
   const summary = summaryQuery.data;
 
@@ -73,6 +76,10 @@ export function DashboardPage() {
               <div className="card__value">{summary.activeProducts}</div>
             </div>
             <div className="card">
+              <div className="card__label">Складов</div>
+              <div className="card__value">{summary.totalWarehouses}</div>
+            </div>
+            <div className="card">
               <div className="card__label">Сумма остатков</div>
               <div className="card__value">{summary.totalStockUnits}</div>
             </div>
@@ -94,6 +101,10 @@ export function DashboardPage() {
             <div className="card">
               <div className="card__label">Дозагрузок</div>
               <div className="card__value">{summary.operationsByType.restock}</div>
+            </div>
+            <div className="card">
+              <div className="card__label">Перемещений</div>
+              <div className="card__value">{summary.operationsByType.transfer}</div>
             </div>
             <div className="card">
               <div className="card__label">Обновлено</div>

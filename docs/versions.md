@@ -18,7 +18,7 @@ git-тегами. Документация версионируется вмес
 | Версия | Git-тег | Статус       | Спецификация                                                                                                | Изменение требований                          | Код                          |
 | ------ | ------- | ------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------- |
 | **v1** | `v1`    | ✅ релиз     | [`specs/`](../specs/README.md) — [`PROJECT`](../specs/PROJECT.md), [`01-domain`](../specs/01-domain.md), [`02-api`](../specs/02-api.md), [`03-frontend`](../specs/03-frontend.md), [`04-database`](../specs/04-database.md), [`05-nfr`](../specs/05-nfr.md) | базовое задание                               | текущая ветка / тег `v1`     |
-| **v2** | `v2`    | 🚧 в работе  | [`specs/v2/`](../specs/v2/README.md) (заготовка)                                                            | [`change-request-v2.md`](./change-request-v2.md) | в разработке → тег `v2`   |
+| **v2** | `v2`    | ✅ релиз     | [`specs/v2/`](../specs/v2/README.md) — [`PROJECT`](../specs/v2/PROJECT.md), [`01-domain`](../specs/v2/01-domain.md), [`02-api`](../specs/v2/02-api.md), [`03-frontend`](../specs/v2/03-frontend.md), [`04-database`](../specs/v2/04-database.md), [`05-nfr`](../specs/v2/05-nfr.md) | [`change-request-v2.md`](./change-request-v2.md) | тег `v2`   |
 
 ## Версия v1 (базовая)
 
@@ -29,20 +29,29 @@ git-тегами. Документация версионируется вмес
   (содержат маркер версии v1 и ссылаются на этот реестр).
 - **Git-тег:** `v1` (см. [`docs/project_fullstack_app-warehouse.md`](./project_fullstack_app-warehouse.md) — этап 2).
 
-## Версия v2 (в разработке)
+## Версия v2 (релиз)
 
-- **Что это:** поддержка нескольких складов — отдельный остаток товара на каждом складе,
-  перемещение между складами, миграция данных v1→v2 без потери данных.
+- **Что это:** поддержка нескольких складов — отдельный остаток товара на каждом складе
+  (`stocks`), перемещение между складами (`transfer`), миграция данных v1→v2 без потери
+  данных и механизм проверки миграции.
 - **Изменение требований:** [`change-request-v2.md`](./change-request-v2.md).
-- **Спецификация:** [`specs/v2/`](../specs/v2/README.md) (будет наполнена до кода — спецификация
-  попадает в git раньше кода).
-- **Git-тег:** `v2` (ставится по завершении).
+- **Спецификация:** [`specs/v2/`](../specs/v2/README.md) — наполнена до кода (спецификация
+  попадает в git раньше кода): [`PROJECT`](../specs/v2/PROJECT.md),
+  [`01-domain`](../specs/v2/01-domain.md), [`02-api`](../specs/v2/02-api.md),
+  [`03-frontend`](../specs/v2/03-frontend.md), [`04-database`](../specs/v2/04-database.md),
+  [`05-nfr`](../specs/v2/05-nfr.md).
+- **Постановки задач v2:** [`TASK5`](../tasks/TASK5-analytics-v2.md) (аналитика),
+  [`TASK6`](../tasks/TASK6-backend-v2.md) (бэкенд),
+  [`TASK7`](../tasks/TASK7-frontend-v2.md) (фронтенд),
+  [`TASK8`](../tasks/TASK8-migration-verify-v2.md) (проверка миграции),
+  [`TASK9`](../tasks/TASK9-docs-docker-v2.md) (документация и инфраструктура).
+- **Git-тег:** `v2`.
 
 ## Неверсионируемые документы
 
 | Документ                                                                              | Назначение                |
 | ------------------------------------------------------------------------------------- | ------------------------- |
 | [`docs/project_fullstack_app-warehouse.md`](./project_fullstack_app-warehouse.md)     | входное задание (этапы)   |
-| [`tasks/TASK1-analytics.md`](../tasks/TASK1-analytics.md) … [`TASK4-frontend.md`](../tasks/TASK4-frontend.md) | постановки задач          |
+| [`tasks/TASK1-analytics.md`](../tasks/TASK1-analytics.md) … [`TASK9-docs-docker-v2.md`](../tasks/TASK9-docs-docker-v2.md) | постановки задач          |
 | [`docs/ai/CODINGSTYLE.md`](./ai/CODINGSTYLE.md)                                       | стиль кода (сквозной)     |
 | [`AGENTS.md`](../AGENTS.md)                                                           | правила для агентов       |
