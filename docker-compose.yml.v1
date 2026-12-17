@@ -1,5 +1,4 @@
-# Склад v2 (несколько складов). При запуске над БД v1 backend применяет миграцию
-# данных v1→v2 (миграции 006–010) автоматически при старте — отдельный ручной шаг не нужен.
+
 services:
   db:
     image: postgres:16-alpine
@@ -19,10 +18,9 @@ services:
     ports:
       - '5432:5432'
 
-  # Образ бэкенда v2. При старте применяет миграции 001–010 и сидеры (идемпотентно);
-  # при публикации обновить тег на atsvetkov2020/warehouse-backend:v2.
+  # Образ бэкенда v1.
   backend:
-    image: atsvetkov2020/warehouse-backend:latest
+    image: atsvetkov2020/warehouse-backend:v1
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/warehouse
       JWT_ACCESS_SECRET: change-me-access
@@ -35,7 +33,7 @@ services:
       - '3000:3000'
 
   frontend:
-    image: atsvetkov2020/warehouse-frontend:latest
+    image: atsvetkov2020/warehouse-frontend:v1
     depends_on:
       - backend
     ports:
