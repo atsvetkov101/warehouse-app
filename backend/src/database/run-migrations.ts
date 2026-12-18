@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
-import { QueryInterface } from 'sequelize';
+import { QueryInterface, QueryTypes } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { SequelizeStorage, Umzug } from 'umzug';
-import { MIGRATIONS, RegistryEntry, SEEDERS } from './migrations.registry';
+import { DEMO_SEEDERS, MIGRATIONS, RegistryEntry, SYSTEM_SEEDERS } from './migrations.registry';
 
 const logger = new Logger('DatabaseBootstrap');
 
@@ -57,10 +57,62 @@ export async function runMigrations(
   await migrations.up();
 }
 
-/** Применяет только сидеры (учёт в таблице SequelizeData). */
-export async function runSeeders(sequelize: Sequelize): Promise<void> {
+/** Счётчики пользовательских данных для детекции «чистой» БД. */
+export type SeedableDataCounts = {
+  readonly users: number;
+  readonly categories: number;
+  readonly products: number;
+  readonly operations: number;
+};
+
+type SeedableCountRow = {
+  users: number;
+  categories: number;
+  products: number;
+  operations: number;
+};
+
+/**
+ * «Чистая» БД — нет пользовательских данных (только что созданная схема).
+ * В этом случае допустимо залить демонстрационные данные. Если данные уже есть
+ * (например, обновление v1→v2), демо-сидеры пропускаются, чтобы не повредить
+ * данные пользователя.
+ *
+ * Признак считается по таблицам, которые заполняются только данными пользователя:
+ * `users`, `categories`, `products`, `operations`. Таблицы `warehouses`/`roles`
+ * не годятся — они заполняются миграцией и системными сидерами.
+ */
+export function isFreshDatabase(counts: SeedableDataCounts): boolean {
+  return (
+    counts.users === 0 && counts.categories === 0 && counts.products === 0 && counts.operations === 0
+  );
+}
+
+/** Читает счётчики пользовательских таблиц для детекции «чистой» БД. */
+export async function readSeedableDataCounts(sequelize: Sequelize): Promise<SeedableDataCounts> {
+  const [row] = await sequelize.query<SeedableCountRow>(
+    `SELECT
+       (SELECT count(*) FROM "users")::int AS "users",
+       (SELECT count(*) FROM "categories")::int AS "categories",
+       (SELECT count(*) FROM "products")::int AS "products",
+       (SELECT count(*) FROM "operations")::int AS "operations"`,
+    { type: QueryTypes.SELECT },
+  );
+  return {
+    users: Number(row?.users ?? 0),
+    categories: Number(row?.categories ?? 0),
+    products: Number(row?.products ?? 0),
+    operations: Number(row?.operations ?? 0),
+  };
+}
+
+/** Применяет набор сидеров (учёт в таблице SequelizeData). */
+async function applySeeders(sequelize: Sequelize, entries: RegistryEntry[]): Promise<void> {
+  if (entries.length === 0) {
+    return;
+  }
   const seeders = new Umzug<QueryInterface>({
-    migrations: toUmzugMigrations(SEEDERS),
+    migrations: toUmzugMigrations(entries),
     context: sequelize.getQueryInterface(),
     storage: new SequelizeStorage({
       sequelize,
@@ -70,6 +122,26 @@ export async function runSeeders(sequelize: Sequelize): Promise<void> {
     logger: undefined,
   });
   await seeders.up();
+}
+
+/**
+ * Применяет сидеры (учёт в таблице SequelizeData).
+ *
+ * Системные (обязательные, не тестовые) данные обеспечиваются всегда и идемпотентно.
+ * Демонстрационные данные заливаются только на «чистой» БД — чтобы не заливать
+ * тестовые данные в систему существующего пользователя (например, при обновлении v1→v2).
+ */
+export async function runSeeders(sequelize: Sequelize): Promise<void> {
+  await applySeeders(sequelize, SYSTEM_SEEDERS);
+
+  const counts = await readSeedableDataCounts(sequelize);
+  if (!isFreshDatabase(counts)) {
+    logger.log('Existing data detected — demo seeders skipped (required data ensured).');
+    return;
+  }
+
+  logger.log('Fresh database detected — applying demo seeders...');
+  await applySeeders(sequelize, DEMO_SEEDERS);
 }
 
 /**

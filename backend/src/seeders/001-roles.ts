@@ -19,6 +19,12 @@ const ROLE_SEEDS: readonly RoleSeed[] = [
   },
 ];
 
+/**
+ * Системный сидер: гарантирует наличие ролей `admin`/`employee` (нужны RBAC-guard'ам).
+ *
+ * `ON CONFLICT ("name") DO NOTHING` — существующие роли не перезаписываются,
+ * чтобы не повреждать данные на БД пользователя (обновление v1→v2).
+ */
 export async function up(queryInterface: QueryInterface): Promise<void> {
   const { sequelize } = queryInterface;
   await Promise.all(
@@ -26,8 +32,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
       sequelize.query(
         `INSERT INTO "roles" ("id", "name", "description")
          VALUES (:id, :name, :description)
-         ON CONFLICT ("name") DO UPDATE
-           SET "description" = EXCLUDED."description"`,
+         ON CONFLICT ("name") DO NOTHING`,
         { replacements: { ...role } },
       ),
     ),
