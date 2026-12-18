@@ -4,6 +4,73 @@
 
 ---
 
+## 2026-12-18 — Задача: ревью TASK6-backend-v2 (QA & Spec Compliance)
+
+**Промт 1:**
+
+/review-task @/tasks/TASK6-backend-v2.md@/docs/ai/DEFINITION_OF_DONE.md
+Дополнение в конце сообщения: «Изменения смотри относительно коммита 7c714bb только в директории бэкенда (git diff <ХЕШ_V1>..HEAD -- backend/). Игнорируй изменения фронтенда».
+
+> Command 'review-task' (see below for command content) 'tasks/TASK6-backend-v2.md' 'docs/ai/DEFINITION_OF_DONE.md'
+> Дополнение в конце сообщения: «Изменения смотри относительно коммита 7c714bb только в директории бэкенда (git diff <ХЕШ_V1>..HEAD -- backend/). Игнорируй изменения фронтенда».
+
+**Промт 2:**
+
+> сохрани результат в файл results/review-TASK6-backend-v2.md
+
+**Промт 3:**
+
+> запиши этот промп про ревью в PROMPTS.md
+
+Решение: проведён аудит изменений `backend/` относительно `7c714bb` по `specs/v2/` и
+`docs/ai/DEFINITION_OF_DONE.md`. Вердикт — **APPROVED**: все методы реализованы,
+миграция v1→v2 идемпотентна, «сложное место» покрыто T1–T7. Прогнаны
+build / typecheck / lint / unit (25) / integration (58) / migration:verify (9) — зелёные.
+Отчёт: `results/review-TASK6-backend-v2.md`. Замечания: отсутствуют `coverage.thresholds`
+в `backend/vitest.config.ts`; `outOfStock` учитывает только активные товары; локальный
+`pnpm format:check` падает из-за CRLF (`core.autocrlf=true`), LF-контент проходит Prettier.
+
+---
+
+## 2026-12-17 — Задача: вынести DoD из AGENTS.md в отдельный файл
+
+**Промт 1:**
+
+> замени в AGENTS.md раздел DoD на ссылку на файл \docs\ai\DEFINITION_OF_DONE.md
+
+Решение: раздел «## Definition of Done» в `AGENTS.md` заменён на ссылку
+[`docs/ai/DEFINITION_OF_DONE.md`](./docs/ai/DEFINITION_OF_DONE.md) с пояснением, что
+критерии разбиты по областям (backend/frontend/docs/infra). Прежний краткий список
+(сборка, тесты, README, WORKLOG) уже полностью покрыт новым файлом DoD.
+
+---
+
+## 2026-12-17 — Задача: заполнить docs/ai/DEFINITION_OF_DONE.md
+
+**Промт 1:**
+
+> задача заполнить файл \docs\ai\DEFINITION_OF_DONE.md
+
+**Промт 2:**
+
+> как агент поймет какие критерии для задачи на Бэк и какие критерии для задачи на Фронт ?
+
+Решение (Промт 2): в `docs/ai/DEFINITION_OF_DONE.md` добавлен раздел «Как определить
+применимые критерии» — маркеры области (`[BE]`, `[FE]`, `[BE+FE]`, `[docs]`, `[infra]`,
+`[proc]`), таблица «Тип задачи → применимые разделы» и алгоритм выбора для агента.
+Каждый пункт чек-листа помечен маркером области; в сводной таблице команд добавлены
+колонки «Только backend» / «Только frontend» с командами через `pnpm --filter`.
+
+Решение (Промт 1): файл `docs/ai/DEFINITION_OF_DONE.md` (был пустым) заполнен консолидированным
+Definition of Done проекта «Склад»: разделы «Сборка и типы», «Линт и форматирование»,
+«Тесты», «Функциональность и развёртывание», «Миграция данных v1→v2», «Документация»,
+«CI», «Безопасность», «Рабочий процесс», сводная таблица команд проверки и раздел об
+автоматизации. Источники: `AGENTS.md` (раздел «Definition of Done»),
+`specs/v2/05-nfr.md`, `specs/05-nfr.md`, реальные команды из `package.json` и CI
+`.github/workflows/ci.yml`.
+
+---
+
 ## 2026-12-17 — Задача: реструктуризация плана TASK8 (проверка миграции v1→v2)
 
 **Промт 1:**
