@@ -4,6 +4,50 @@
 
 ---
 
+## 2026-12-18 — Задача: исправить нарушение форматирования в run-migrations.ts
+
+**Промт 1:**
+
+> исправь нарушение форматирования
+> Файл и строка: backend/src/database/run-migrations.ts:65
+
+Решение: вызов `new SequelizeStorage({...})` в [`runSeeders`](./backend/src/database/run-migrations.ts)
+приведён к формату Prettier — опции вынесены на отдельные строки, убран хвостовой пробел.
+Проверено: `prettier.check` (LF) = true, `lint` и `typecheck` зелёные.
+
+---
+
+## 2026-12-18 — Задача: исправление CRLF (`core.autocrlf=true`) и Prettier
+
+**Промт 1:**
+
+> как можно исправить проблему с core.autocrlf=true
+
+Решение: добавлен корневой [`.gitattributes`](./.gitattributes) с правилом `* text=auto eol=lf`.
+Оно переопределяет системный `core.autocrlf=true`, из-за которого рабочая копия на Windows
+выгружалась с CRLF (индекс при этом LF), и локально падал `pnpm format:check`
+(Prettier по умолчанию `endOfLine: lf`), тогда как в CI (Linux) всё зелёное.
+Осталось разово перезаписать рабочую копию (`git rm --cached -r . && git reset --hard`)
+и закоммитить `.gitattributes`.
+
+---
+
+## 2026-12-18 — Задача: диагностика `logging: true` в SequelizeModule
+
+**Промт 1:**
+
+> устанавливаю logging: true для SequelizeModule в app.module.ts ,но SQL statement не логируется
+
+Решение: опция `logging: true` в `backend/src/app.module.ts` корректна — эмпирически
+проверено, что в `sequelize-typescript` она резолвится в `console.log` (более того, по
+умолчанию SQL и так логируется). Причина отсутствия логов — запускается не тот код:
+`pnpm start` выполняет собранный `backend/dist/main.js`, а `docker compose up` использует
+предсобранный образ `atsvetkov2020/warehouse-backend:v2`. Нужно пересобрать и перезапустить
+(`pnpm build` + `pnpm start` / `pnpm dev`, либо `docker compose -f docker-compose.yml.with-build
+up --build backend`).
+
+---
+
 ## 2026-12-18 — Задача: форматирование REPORT.md
 
 **Промт 1:**
