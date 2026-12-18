@@ -4,11 +4,21 @@
 
 ---
 
+## 2026-12-18 — Задача: форматирование REPORT.md
+
+**Промт 1:**
+
+> посмотри REPORT.md и поправь форматирование. никакой текст не правь
+
+Решение: в `REPORT.md` исправлено только markdown-форматирование без изменения текста — нумерованные разделы 1–5 оформлены единым упорядоченным списком, подпункты `2.1`–`2.5` и `3.1`–`3.2` вложены под соответствующие родительские пункты, а абзац-продолжение к п. 2.3 присоединён к нему отступом.
+
+---
+
 ## 2026-12-18 — Задача: ревью TASK6-backend-v2 (QA & Spec Compliance)
 
 **Промт 1:**
 
-/review-task @/tasks/TASK6-backend-v2.md@/docs/ai/DEFINITION_OF_DONE.md
+/review-task @/tasks/TASK6-backend-v2.md @/docs/ai/DEFINITION_OF_DONE.md
 Дополнение в конце сообщения: «Изменения смотри относительно коммита 7c714bb только в директории бэкенда (git diff <ХЕШ_V1>..HEAD -- backend/). Игнорируй изменения фронтенда».
 
 > Command 'review-task' (see below for command content) 'tasks/TASK6-backend-v2.md' 'docs/ai/DEFINITION_OF_DONE.md'
