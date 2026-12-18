@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-18 — Задача: диагностика `logging: true` в SequelizeModule
+
+**Промт 1:**
+
+> устанавливаю logging: true для SequelizeModule в app.module.ts ,но SQL statement не логируется
+
+Решение: опция `logging: true` в `backend/src/app.module.ts` корректна — эмпирически
+проверено, что в `sequelize-typescript` она резолвится в `console.log` (более того, по
+умолчанию SQL и так логируется). Причина отсутствия логов — запускается не тот код:
+`pnpm start` выполняет собранный `backend/dist/main.js`, а `docker compose up` использует
+предсобранный образ `atsvetkov2020/warehouse-backend:v2`. Нужно пересобрать и перезапустить
+(`pnpm build` + `pnpm start` / `pnpm dev`, либо `docker compose -f docker-compose.yml.with-build
+up --build backend`).
+
+---
+
 ## 2026-12-18 — Задача: форматирование REPORT.md
 
 **Промт 1:**

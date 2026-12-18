@@ -62,7 +62,9 @@ export async function runSeeders(sequelize: Sequelize): Promise<void> {
   const seeders = new Umzug<QueryInterface>({
     migrations: toUmzugMigrations(SEEDERS),
     context: sequelize.getQueryInterface(),
-    storage: new SequelizeStorage({ sequelize, tableName: 'SequelizeData' }),
+    storage: new SequelizeStorage({ sequelize, 
+      modelName: 'SequelizeData',
+      tableName: 'SequelizeData' }),
     logger: undefined,
   });
   await seeders.up();
