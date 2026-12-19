@@ -84,7 +84,10 @@ type SeedableCountRow = {
  */
 export function isFreshDatabase(counts: SeedableDataCounts): boolean {
   return (
-    counts.users === 0 && counts.categories === 0 && counts.products === 0 && counts.operations === 0
+    counts.users === 0 &&
+    counts.categories === 0 &&
+    counts.products === 0 &&
+    counts.operations === 0
   );
 }
 
