@@ -3,10 +3,10 @@ import { dashboardApi } from '../api/endpoints';
 import type { DashboardPeriod } from '../types/api';
 import { queryKeys } from './query-keys';
 
-export function useDashboardSummary() {
+export function useDashboardSummary(warehouseId?: string) {
   return useQuery({
-    queryKey: queryKeys.dashboardSummary(),
-    queryFn: () => dashboardApi.summary(),
+    queryKey: queryKeys.dashboardSummary(warehouseId),
+    queryFn: () => dashboardApi.summary(warehouseId),
   });
 }
 

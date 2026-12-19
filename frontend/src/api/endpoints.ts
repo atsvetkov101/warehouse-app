@@ -189,7 +189,8 @@ export const operationsApi = {
 
 // --- Dashboard ---
 export const dashboardApi = {
-  summary: () => apiFetch('/dashboard/summary', { schema: dashboardSummarySchema }),
+  summary: (warehouseId?: string) =>
+    apiFetch(`/dashboard/summary${query({ warehouseId })}`, { schema: dashboardSummarySchema }),
   topIssued: (period: DashboardPeriod = '7d', limit = 10, warehouseId?: string) =>
     apiFetch(`/dashboard/top-issued${query({ period, limit, warehouseId })}`, {
       schema: topIssuedResponseSchema,

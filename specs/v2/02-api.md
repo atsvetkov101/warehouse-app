@@ -357,6 +357,8 @@ REST API, базовый путь `/api`. JSON, UTF-8. Документация 
 
 ### GET /dashboard/summary
 
+**Query:** `warehouseId` (опционально) — разрез сводки по складу.
+
 **200:**
 
 ```json
@@ -371,8 +373,10 @@ REST API, базовый путь `/api`. JSON, UTF-8. Документация 
 }
 ```
 
-`totalStockUnits` — сумма остатков по всем складам; `outOfStock` — товары с суммарным
-остатком `0`.
+`totalStockUnits` — сумма остатков; `outOfStock` — активные товары с нулевым остатком.
+При заданном `warehouseId` обе величины считаются по этому складу (остаток на складе и
+отсутствие положительного остатка на складе); без него — суммарно по всем складам.
+`totalProducts`/`activeProducts`/`totalWarehouses`/`operationsByType` — глобальные.
 
 ### GET /dashboard/top-issued
 

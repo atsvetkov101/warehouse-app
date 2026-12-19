@@ -29,7 +29,7 @@ export function DashboardPage() {
   const [activityPeriod, setActivityPeriod] = useState<DashboardPeriod>('7d');
   const warehouseId = useWarehouseStore((state) => state.warehouseId);
 
-  const summaryQuery = useDashboardSummary();
+  const summaryQuery = useDashboardSummary(warehouseId ?? undefined);
   const topQuery = useTopIssued(topPeriod, warehouseId ?? undefined);
   const activityQuery = useActivity(activityPeriod, warehouseId ?? undefined);
 

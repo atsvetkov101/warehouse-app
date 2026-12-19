@@ -4,6 +4,30 @@
 
 ---
 
+## 2026-12-19 — Задача: TASK14 — баг дашборда после миграции v1 → v2
+
+**Промт 1:**
+
+> начинаем работать над задачей \tasks\TASK14-bug-dashboard1.md
+
+**План:** [plans/TASK14-bug-dashboard1-plan.md](./plans/TASK14-bug-dashboard1-plan.md)
+
+**Промт 2:**
+
+> Утверждаю: карточки «Сумма остатков» и «Нет в наличии» должны учитывать активный склад (backend summary + frontend + тесты); outOfStock — только активные товары (как в v1). Приступай к реализации.
+
+**Решение:** причина — `GET /api/dashboard/summary` игнорировал активный склад:
+`totalStockUnits` и `outOfStock` считались по всем складам, тогда как «Топ выдачи»/«Лента
+активности» — с разрезом по складу. При обновлении v1→v2 с сохранением данных цифры совпадают
+(проверено на живом стенде: v2 `2255`/`4` = v1), расхождение проявляется при нескольких складах.
+Что сделано: `summary()` принимает `warehouseId` (`SummaryQueryDto`) и считает
+`totalStockUnits`/`outOfStock` по выбранному складу (без него — по всем); `outOfStock` — только
+активные товары (как в v1); frontend прокидывает активный склад (`dashboardApi.summary`,
+`useDashboardSummary`, ключ кэша). Проверено: `format:check`, `lint`, `typecheck`, `build`,
+`pnpm test` (backend 101, включая новый кейс `dashboard.test.ts` на два склада; frontend 15) —
+зелёные. Обновлены `specs/v2/02-api.md`, `README.md`, `WORKLOG.md`.
+
+
 ## 2026-12-19 — Задача: TASK13 — сравнение БД при переходе v1 → v2
 
 **Промт 1:**

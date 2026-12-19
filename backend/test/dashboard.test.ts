@@ -75,6 +75,54 @@ describe('Dashboard', () => {
     expect(typeof res.body.lastUpdatedAt).toBe('string');
   });
 
+  it('summary с warehouseId считает остаток и наличие по выбранному складу', async () => {
+    const categoryId = await createCategory(sequelize, 'Крепёж');
+    const secondWarehouseId = await createWarehouse(sequelize, { name: 'Резервный', code: 'RES' });
+
+    // A: 10 на MAIN
+    await createProduct(sequelize, { name: 'Товар A', categoryId, warehouseId, initialStock: 10 });
+    // B: 5 на RES
+    await createProduct(sequelize, {
+      name: 'Товар B',
+      categoryId,
+      warehouseId: secondWarehouseId,
+      initialStock: 5,
+    });
+    // C: 0 на MAIN, 4 на RES — на MAIN нет в наличии, суммарно есть
+    const productC = await createProduct(sequelize, {
+      name: 'Товар C',
+      categoryId,
+      warehouseId,
+      initialStock: 0,
+    });
+    await sequelize.query(
+      `INSERT INTO "stocks" ("id", "product_id", "warehouse_id", "quantity", "initial_quantity")
+       VALUES (:id, :productId, :warehouseId, 4, 4)`,
+      { replacements: { id: randomUUID(), productId: productC, warehouseId: secondWarehouseId } },
+    );
+
+    // Без склада — суммарно по всем складам.
+    const globalRes = await request(app.getHttpServer())
+      .get('/api/dashboard/summary')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(globalRes.status).toBe(200);
+    expect(globalRes.body).toMatchObject({ totalStockUnits: 19, outOfStock: 0 });
+
+    // MAIN: 10 единиц; нет в наличии B (нет строки) и C (0).
+    const mainRes = await request(app.getHttpServer())
+      .get(`/api/dashboard/summary?warehouseId=${warehouseId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(mainRes.status).toBe(200);
+    expect(mainRes.body).toMatchObject({ totalStockUnits: 10, outOfStock: 2 });
+
+    // RES: 5 + 4 = 9 единиц; нет в наличии A (нет строки).
+    const resRes = await request(app.getHttpServer())
+      .get(`/api/dashboard/summary?warehouseId=${secondWarehouseId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(resRes.status).toBe(200);
+    expect(resRes.body).toMatchObject({ totalStockUnits: 9, outOfStock: 1 });
+  });
+
   it('top-issued возвращает товары по сумме выдачи', async () => {
     const categoryId = await createCategory(sequelize, 'Крепёж');
     const productId = await createProduct(sequelize, {

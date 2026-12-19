@@ -18,7 +18,8 @@ export const queryKeys = {
   warehouseStocks: (warehouseId: string, params: ListWarehouseStocksParams) =>
     ['warehouse-stocks', warehouseId, params] as const,
   operations: (params: ListOperationsParams) => ['operations', params] as const,
-  dashboardSummary: () => ['dashboard', 'summary'] as const,
+  dashboardSummary: (warehouseId?: string) =>
+    ['dashboard', 'summary', warehouseId ?? null] as const,
   dashboardTopIssued: (period: DashboardPeriod, warehouseId?: string) =>
     ['dashboard', 'top-issued', period, warehouseId ?? null] as const,
   dashboardActivity: (period: DashboardPeriod, warehouseId?: string) =>

@@ -9,6 +9,7 @@ import { Stock } from '../entities/stock';
 import { User } from '../entities/user';
 import { Warehouse } from '../entities/warehouse';
 import { ActivityQueryDto } from './dto/activity-query.dto';
+import { SummaryQueryDto } from './dto/summary-query.dto';
 import { TopIssuedQueryDto } from './dto/top-issued-query.dto';
 import { DashboardPeriod, periodToFrom } from './period';
 
@@ -51,7 +52,8 @@ export class DashboardService {
     @InjectModel(Stock) private readonly stockModel: typeof Stock,
   ) {}
 
-  async summary(): Promise<DashboardSummary> {
+  async summary(query: SummaryQueryDto = {}): Promise<DashboardSummary> {
+    const { warehouseId } = query;
     const [
       totalProducts,
       activeProducts,
@@ -64,8 +66,10 @@ export class DashboardService {
       this.productModel.count(),
       this.productModel.count({ where: { isActive: true } }),
       this.warehouseModel.count({ where: { isActive: true } }),
-      this.stockModel.sum('quantity'),
-      this.countOutOfStock(),
+      warehouseId
+        ? this.stockModel.sum('quantity', { where: { warehouseId } })
+        : this.stockModel.sum('quantity'),
+      this.countOutOfStock(warehouseId),
       this.operationModel.findAll({
         attributes: ['type', [fn('COUNT', col('id')), 'count']],
         group: ['type'],
@@ -157,7 +161,12 @@ export class DashboardService {
     return {};
   }
 
-  private async countOutOfStock(): Promise<number> {
+  /**
+   * Число активных товаров без положительного остатка.
+   * При заданном `warehouseId` — остаток считается только на этом складе,
+   * иначе — по всем складам (как в v1 — только активные товары).
+   */
+  private async countOutOfStock(warehouseId?: string): Promise<number> {
     const sequelize = this.productModel.sequelize;
     if (!sequelize) {
       throw new Error('Sequelize instance not available');
@@ -165,8 +174,13 @@ export class DashboardService {
     const rows = await sequelize.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM "products" p
        WHERE p."is_active" = true
-         AND NOT EXISTS (SELECT 1 FROM "stocks" s WHERE s."product_id" = p."id" AND s."quantity" > 0)`,
-      { type: QueryTypes.SELECT },
+         AND NOT EXISTS (
+           SELECT 1 FROM "stocks" s
+           WHERE s."product_id" = p."id"
+             AND s."quantity" > 0
+             ${warehouseId ? 'AND s."warehouse_id" = :warehouseId' : ''}
+         )`,
+      { type: QueryTypes.SELECT, replacements: warehouseId ? { warehouseId } : {} },
     );
     return Number(rows[0]?.count ?? 0);
   }

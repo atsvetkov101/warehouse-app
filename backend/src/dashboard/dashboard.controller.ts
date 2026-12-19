@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
 import { ActivityQueryDto } from './dto/activity-query.dto';
+import { SummaryQueryDto } from './dto/summary-query.dto';
 import { TopIssuedQueryDto } from './dto/top-issued-query.dto';
 
 @ApiTags('dashboard')
@@ -12,8 +13,8 @@ export class DashboardController {
 
   @Get('summary')
   @ApiOperation({ summary: 'Сводка по складу' })
-  summary() {
-    return this.service.summary();
+  summary(@Query() query: SummaryQueryDto) {
+    return this.service.summary(query);
   }
 
   @Get('top-issued')
