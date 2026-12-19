@@ -4,6 +4,62 @@
 
 ---
 
+## 2026-12-19 — Задача: always-on применение скилла warehouse-task-workflow
+
+**Промт 1:**
+
+> ты работал над задачами, но скил не использовал
+> .roo\skills-code\warehouse-task-workflow\SKILL.md
+> когда я показал где находится скил, то стал его использовать.
+> объясни, как настроить так, чтобы этот скилл всегда был в твоем фокусе
+
+**Промт 2:**
+
+> что должно быть в .roo/rules-code/warehouse-task-workflow.md ?
+
+**Промт 3:**
+
+> что не доделали? нужна запись AGENTS.md
+
+**Решение:** скиллы в агенте работают по запросу (pull-based) — проектный скилл не попал в блок
+доступных скиллов, поэтому не применялся. Чтобы скилл всегда был в фокусе: создано always-on
+правило [`.roo/rules-code/warehouse-task-workflow.md`](./.roo/rules-code/warehouse-task-workflow.md)
+(инжектится в системный промпт на каждом ходе и направляет к
+[`SKILL.md`](./.roo/skills-code/warehouse-task-workflow/SKILL.md)) и добавлен указатель в
+[`AGENTS.md`](./AGENTS.md) (раздел «Процесс работы над задачей»). Осталось: перезагрузить окно
+VS Code и убедиться, что скилл виден в списке доступных скиллов.
+
+---
+
+## 2026-12-18 — Задача: TASK11 — сидеры v2 повреждают БД пользователя
+
+**Промт 1:**
+
+> начинаем работать над задачей TASK11-BUG-seeders-v2-corrupt-user-db.md
+
+**Промт 2:**
+
+> сейчас используешь какой-то скил ?
+
+**Промт 3:**
+
+> тебе доступен скил ? .roo\skills-code\warehouse-task-workflow\SKILL.md
+
+**Решение:** сидеры разделены на группы `SYSTEM_SEEDERS` (склад по умолчанию `MAIN`,
+роли — применяются всегда, идемпотентно) и `DEMO_SEEDERS` (пользователи, категории, товары,
+склады `RES`/`SHOP`, остатки, операции — только на «чистой» БД). Раннер
+[`run-migrations.ts`](./backend/src/database/run-migrations.ts) определяет «чистую» БД
+(`isFreshDatabase` по пустым `users`/`categories`/`products`/`operations`) и пропускает
+демо-сидеры на БД с данными пользователя. Добавлен системный сидер
+`000-default-warehouse.ts`; `001-roles.ts` переведён на `ON CONFLICT DO NOTHING`
+(существующие данные не перезаписываются). Проверено: backend `typecheck`, `lint`, `build`,
+`test:unit` (30, включая `run-migrations.spec.ts`), `test:integration` (64, включая новый
+`seeders.test.ts`), `migration:verify`. `format:check` локально падает из-за CRLF
+(`core.autocrlf=true`, см. запись выше) — LF-нормализованные версии изменённых файлов
+проходят Prettier.
+
+---
+
 ## 2026-12-18 — Задача: исправить нарушение форматирования в run-migrations.ts
 
 **Промт 1:**

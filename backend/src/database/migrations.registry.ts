@@ -9,6 +9,7 @@ import * as m007 from '../migrations/007-create-stocks';
 import * as m008 from '../migrations/008-alter-operations-add-warehouse';
 import * as m009 from '../migrations/009-migrate-v1-data-to-v2';
 import * as m010 from '../migrations/010-finalize-products-and-operations';
+import * as s000 from '../seeders/000-default-warehouse';
 import * as s001 from '../seeders/001-roles';
 import * as s002 from '../seeders/002-users';
 import * as s003 from '../seeders/003-categories';
@@ -48,8 +49,21 @@ export const MIGRATIONS: RegistryEntry[] = [
   { name: '010-finalize-products-and-operations.ts', module: m010 },
 ];
 
-export const SEEDERS: RegistryEntry[] = [
+/**
+ * Системные (обязательные, не тестовые) сидеры — применяются **всегда**
+ * и идемпотентно: склад по умолчанию `MAIN` и роли `admin`/`employee`.
+ * Обеспечивают работоспособность приложения на любой БД (в т.ч. после v1→v2).
+ */
+export const SYSTEM_SEEDERS: RegistryEntry[] = [
+  { name: '000-default-warehouse.ts', module: s000 },
   { name: '001-roles.ts', module: s001 },
+];
+
+/**
+ * Демонстрационные (тестовые) сидеры — применяются **только на чистой БД**,
+ * чтобы не заливать тестовые данные в систему существующего пользователя.
+ */
+export const DEMO_SEEDERS: RegistryEntry[] = [
   { name: '002-users.ts', module: s002 },
   { name: '003-categories.ts', module: s003 },
   { name: '004-products.ts', module: s004 },
