@@ -589,3 +589,52 @@ v1 → снапшот → v2 (авто-миграция) → сверка агр
 обновлении v1→v2: они применяются только на «чистой» БД. Обязательные (не тестовые)
 данные — склад по умолчанию `MAIN` и роли `admin`/`employee` — обеспечиваются
 идемпотентно на любой БД.
+
+## TASK12 — Скрипты выгрузки структуры и данных БД (план `plans/TASK12-scripts-for-db-plan.md`)
+
+### Завершено
+
+- [x] План `plans/TASK12-scripts-for-db-plan.md` согласован; промт — в `PROMPTS.md`.
+- [x] Модуль `backend/src/database/db-dump.ts`: чтение структуры (`information_schema`,
+      `pg_constraint` + `pg_get_constraintdef`, `pg_indexes`, первичный ключ) и данных
+      (`SELECT *`), детерминированный рендеринг в Markdown, оркестраторы с записью файла.
+- [x] Хелпер `backend/src/database/connection.ts` (`resolveDatabaseUrl`, `createSequelize`).
+- [x] CLI `backend/src/database/get-structure.ts` и `get-data.ts` (выходной `.md` — аргумент).
+- [x] Команды `db:structure`/`db:data` в `backend/package.json` и корневом `package.json`.
+- [x] Unit-тесты `backend/src/database/db-dump.spec.ts` (сортировка таблиц/ограничений/индексов
+      и строк, формат значений, экранирование).
+- [x] Документация: README — раздел «Скрипты выгрузки структуры и данных БД».
+
+### Итог TASK12
+
+Добавлены скрипты `get-structure` и `get-data`: выгружают структуру и данные БД `warehouse`
+в детерминированные Markdown-файлы (имя — аргумент), пригодные для сравнения между
+версиями/окружениями. Дампятся все таблицы схемы `public`; таблицы, колонки, ограничения,
+индексы и строки сортируются стабильно.
+
+## TASK13 — Сравнение структуры и данных БД при переходе v1 → v2 (план `plans/TASK13-compare-v1-v2-plan.md`)
+
+### Завершено
+
+- [x] План `plans/TASK13-compare-v1-v2-plan.md` согласован; промты — в `PROMPTS.md`.
+- [x] Чистое окружение: `docker compose -f docker-compose.yml.v1 down -v` (том `pgdata` удалён).
+- [x] Поднят v1 (`atsvetkov2020/warehouse-backend:v1` / `warehouse-frontend:v1`); миграции
+      `001`–`005`, сидеры v1; backend слушает `/api`.
+- [x] Данные внесены вручную через фронтенд v1: категория «Моя новая категория» и 4 операции
+      (`issue` ×2, `return`, `restock`).
+- [x] Дампы v1 сняты скриптами `db:structure` / `db:data` (`temp/v1-db-structure.md`,
+      `temp/v1-db-data.md`; 6 таблиц, 103 строки).
+- [x] v1 остановлен **без** удаления тома; поднят v2 (`...:v2`) — миграции `006`–`010`
+      применены при старте, в логе «Existing data detected — demo seeders skipped».
+- [x] Дампы v2 сняты (`temp/v2-db-structure.md`, `temp/v2-db-data.md`; 9 таблиц, 165 строк).
+- [x] Сравнение выполнено, отчёт оформлен — `results/compare-v1-v2.md` (+ копии дампов в
+      `results/dumps/`).
+
+### Итог TASK13
+
+Переход v1 → v2 на реальных данных прошёл корректно. Структура расширена предсказуемо
+(6 → 9 таблиц: добавлены `warehouses`, `stocks`, `SequelizeData`; `products` без
+`stock_count`/`initial_stock`; `operations` с `warehouse_id`/`target_warehouse_id`).
+Данные **не потеряны**: каталог, журнал, пользователи и введённые вручную данные сохранены;
+остатки v1 сходятся со `stocks` на складе `MAIN`; демо-данные повторно не залиты.
+Расхождений, требующих исправления, не обнаружено.
