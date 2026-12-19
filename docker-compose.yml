@@ -19,7 +19,7 @@ services:
       - '5432:5432'
 
   backend:
-    image: warehouse-backend-v2
+    image: warehouse-backend
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -35,7 +35,7 @@ services:
       - '3000:3000'
 
   frontend:
-    image: warehouse-frontend-v2
+    image: warehouse-frontend
     build:
       context: .
       dockerfile: frontend/Dockerfile
