@@ -4,6 +4,65 @@
 
 ---
 
+## 2026-12-19 — Задача: TASK13 — сравнение БД при переходе v1 → v2
+
+**Промт 1:**
+
+> начинаем работать над задачей tasks\TASK13-compare-v1-v2.md
+
+**План:** [plans/TASK13-compare-v1-v2-plan.md](./plans/TASK13-compare-v1-v2-plan.md)
+
+**Промт 2:**
+
+> Утверждаю план с изменениями — опишу их в ответе.
+
+**Промт 3:**
+
+> Изменения только по открытым вопросам: артефакты — temp/, отчёт — results/compare-v1-v2.md, данные v1 «побогаче», docker-команды выполняешь ты.
+
+**Решение:** цель — проверить переход v1 → v2 на «боевых» данных из docker compose. Выполнено:
+чистое окружение (`down -v`); поднят v1 (`atsvetkov2020/warehouse-backend:v1`/`warehouse-frontend:v1`),
+пользователь внёс данные через фронтенд; сняты дампы v1 (`db:structure`/`db:data`); v1 остановлен
+без удаления тома; поднят v2 (`...:v2`) — миграции `006`–`010` применены при старте, демо-сидеры
+пропущены; сняты дампы v2; сравнение. Итог: структура 6 → 9 таблиц (добавлены `warehouses`,
+`stocks`, `SequelizeData`; `products` без `stock_count`/`initial_stock`; `operations` с
+`warehouse_id`/`target_warehouse_id`), данные не потеряны (103 → 165 строк; каталог/журнал/
+пользователи сохранены, остатки v1 сходятся на складе `MAIN`). Отчёт — `results/compare-v1-v2.md`,
+копии дампов — `results/dumps/`. Проверено: сверка всех инвариантов по дампам, логи миграции v2.
+
+---
+
+## 2026-12-19 — Задача: TASK12 — скрипты сохранения структуры и данных БД
+
+**Промт 1:**
+
+> начинаем работать над задачей \tasks\TASK12-scripts-for-db.md
+
+**План:** [plans/TASK12-scripts-for-db-plan.md](./plans/TASK12-scripts-for-db-plan.md)
+
+**Промт 2:**
+
+> на Открытые вопросы ответил. скорректируй план
+
+**Промт 3:**
+
+> приступай в реализации
+
+**Решение:** добавлены скрипты `get-structure` и `get-data` — выгружают структуру и данные
+БД `warehouse` (PostgreSQL) в детерминированные Markdown-файлы; имя выходного файла
+передаётся аргументом. Реализация: [`db-dump.ts`](./backend/src/database/db-dump.ts:1)
+(чтение `information_schema`/`pg_constraint`/`pg_indexes` + рендеринг),
+[`connection.ts`](./backend/src/database/connection.ts:1), CLI
+[`get-structure.ts`](./backend/src/database/get-structure.ts:1) /
+[`get-data.ts`](./backend/src/database/get-data.ts:1). Дампятся все таблицы схемы `public`
+(включая служебные `SequelizeMeta`/`SequelizeData`); сортировка таблиц, колонок,
+ограничений, индексов и строк (по PK, иначе по всем колонкам) — детерминированная.
+Команды `pnpm db:structure` / `pnpm db:data`. Проверено: `typecheck`, `lint`, `format:check`,
+`build`, unit-тесты (36, включая `db-dump.spec.ts`), интеграционные (64), ручной прогон на БД —
+повторный запуск даёт идентичные файлы (`fc /b` — различий нет).
+
+---
+
 ## 2026-12-19 — Задача: always-on применение скилла warehouse-task-workflow
 
 **Промт 1:**

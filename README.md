@@ -194,6 +194,31 @@ pnpm migration:verify
 > загрузить данные, снять `pg_dump`; в той же папке поднять v2 (`docker compose up --build`) —
 > миграции `006`–`010` применятся при старте; сверить агрегаты запросами из списка выше.
 
+### Скрипты выгрузки структуры и данных БД
+
+Две утилиты выгружают БД `warehouse` в Markdown — для сравнения структуры и данных
+между версиями/окружениями. Имя выходного файла передаётся аргументом; сортировка
+таблиц, колонок, ограничений, индексов и строк данных — детерминированная.
+
+```bash
+# структура таблиц
+pnpm db:structure -- temp/db-structure.md
+# данные таблиц
+pnpm db:data -- temp/db-data.md
+```
+
+- Подключение — по `DATABASE_URL` (по умолчанию
+  `postgres://postgres:postgres@localhost:5432/warehouse`).
+- Дампятся **все** таблицы схемы `public` (включая служебные
+  `SequelizeMeta`/`SequelizeData`).
+- Строки сортируются по первичному ключу (при его отсутствии — по всем колонкам),
+  `NULL` — наименьшее значение; значения экранируются (перевод строки → `<br>`,
+  `|` → `\|`).
+- Путь к выходному файлу — относительно `backend/` (там выполняется `ts-node`);
+  временные дампы кладём в `temp/`.
+- Реализация: [`backend/src/database/db-dump.ts`](./backend/src/database/db-dump.ts:1)
+  и CLI `get-structure.ts`/`get-data.ts`; unit-тесты — `db-dump.spec.ts`.
+
 ### CI (GitHub Actions)
 
 Workflow [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) запускается на pull request

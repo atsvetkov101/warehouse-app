@@ -11,6 +11,8 @@
     "test:unit": "pnpm --filter @warehouse/backend test:unit && pnpm --filter @warehouse/frontend test",
     "test:integration": "pnpm --filter @warehouse/backend test:integration",
     "migration:verify": "pnpm --filter @warehouse/backend migration:verify",
+    "db:structure": "pnpm --filter @warehouse/backend db:structure",
+    "db:data": "pnpm --filter @warehouse/backend db:data",
     "test:coverage": "pnpm --filter @warehouse/backend test:coverage && pnpm --filter @warehouse/frontend test:coverage",
     "test:watch": "pnpm --filter @warehouse/backend test:watch",
     "lint": "pnpm --filter @warehouse/backend lint && pnpm --filter @warehouse/frontend lint",
