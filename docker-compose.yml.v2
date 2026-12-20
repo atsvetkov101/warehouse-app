@@ -18,7 +18,7 @@ services:
       - '5432:5432'
 
   backend:
-    image: atsvetkov2020/warehouse-backend:v2
+    image: atsvetkov2020/warehouse-backend:v2.0.1
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/warehouse
       JWT_ACCESS_SECRET: change-me-access
@@ -31,7 +31,7 @@ services:
       - '3000:3000'
 
   frontend:
-    image: atsvetkov2020/warehouse-frontend:v2
+    image: atsvetkov2020/warehouse-frontend:v2.0.1
     depends_on:
       - backend
     ports:
