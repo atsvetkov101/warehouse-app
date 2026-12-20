@@ -114,6 +114,14 @@ docker compose up --build
 # БД:       postgres://postgres:postgres@localhost:5432/warehouse
 ```
 
+образ atsvetkov2020/warehouse-frontend 
+тег v2.0.1
+Digest ed532d1663d1
+
+образ atsvetkov2020/warehouse-backend
+тег v2.0.1
+Digest cdea91d56b96
+
 ### Демо-вход (после seed)
 
 > Демо-данные загружаются только при первом старте на чистой БД. При обновлении
